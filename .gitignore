@@ -1,0 +1,11 @@
+node_modules
+dist
+test-results
+playwright-report
+screenshots
+*.local
+.DS_Store
+
+# Personal: never commit real data or the original brief
+today-backup*.json
+today-app-prompt.md

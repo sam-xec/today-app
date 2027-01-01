@@ -1,0 +1,80 @@
+:root {
+  color-scheme: light;
+  --paper: #f6f3ec;
+  --ink: #1d2a24;
+  --ink-soft: #5a665f;
+  --accent: #1f5c45;
+  --on-accent: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #12201b;
+    --ink: #eef1ea;
+    --ink-soft: #a5b3aa;
+    --accent: #8fd0b0;
+    --on-accent: #10241b;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+button {
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+}
+
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 2rem) 1.5rem calc(env(safe-area-inset-bottom) + 2rem);
+}
+
+.page h1 {
+  font-size: clamp(2.25rem, 10vw, 3.25rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.page p {
+  margin-top: 1rem;
+  color: var(--ink-soft);
+}
+
+.update {
+  position: fixed;
+  inset: auto 1rem calc(env(safe-area-inset-bottom) + 1rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 28rem;
+  margin: 0 auto;
+}
