@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 test('shows the Irish date and rolls over at midnight while open', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-07-05T22:59:50Z') });
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Monday 5 July');
+  await expect(page.locator('header time')).toHaveText('Monday 5 July');
   await page.clock.runFor(15_000);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tuesday 6 July');
+  await expect(page.locator('header time')).toHaveText('Tuesday 6 July');
 });
 
 test('opens with no errors', async ({ page }) => {

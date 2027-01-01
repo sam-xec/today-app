@@ -13,6 +13,8 @@ A personal day dashboard: lectures, shifts, gym and top 3 tasks. React, strict T
 
 - `src/domain/`: all logic, as plain functions with tests beside them. No React, no storage
 - `src/db/`: IndexedDB. `open.ts` has the migrations, `store.ts` reads and writes
+- `src/db/DataProvider.tsx`: loads all data once. Screens read and change it with `useData()`
+- `src/screens/`: one folder per tab. `src/components/`: shared pieces
 - `src/styles/`: design tokens and base styles
 - `sw/sw.js`: service worker. The build fills in its file list (see `vite.config.ts`)
 - `e2e/`: browser tests

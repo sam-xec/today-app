@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyData } from '../domain/defaults.ts';
 import type { AppData } from '../domain/types.ts';
 import { MIGRATIONS, openTodayDb } from './open.ts';
-import { loadAll, replaceAll } from './store.ts';
+import { change, loadAll, replaceAll, withChange } from './store.ts';
 
 function example(): AppData {
   const data = emptyData();
@@ -38,6 +38,18 @@ describe('storage', () => {
     broken.gymDays.push({ type: 'upper' } as never); // no date, so it has no key
     await expect(replaceAll(db, broken)).rejects.toThrow();
     expect(await loadAll(db)).toEqual(example());
+    db.close();
+  });
+
+  it('shows the same result on screen as it saves', async () => {
+    const db = await openTodayDb('today-test-change');
+    await replaceAll(db, example());
+    const edited = { ...example().tasks[0]!, title: 'Changed' };
+    const added = { ...edited, id: 't2' };
+    await change(db, 'tasks', [edited, added]);
+    await change(db, 'shifts', [], ['s1']);
+    const onScreen = withChange(withChange(example(), 'tasks', [edited, added]), 'shifts', [], ['s1']);
+    expect(await loadAll(db)).toEqual(onScreen);
     db.close();
   });
 

@@ -1,20 +1,76 @@
-import { formatDate, toWallClock } from './domain/time.ts';
+import { useEffect } from 'react';
+import { Icon, type IconName } from './components/Icon.tsx';
+import { applyTheme } from './components/theme.ts';
+import { ToastProvider } from './components/ToastProvider.tsx';
+import { useRoute } from './components/useRoute.ts';
+import { DataProvider } from './db/DataProvider.tsx';
+import { useData } from './db/dataContext.ts';
 import { useAppUpdate } from './offline.ts';
-import { useNow } from './useNow.ts';
+import { LecturesScreen } from './screens/settings/LecturesScreen.tsx';
+import { SettingsScreen } from './screens/settings/SettingsScreen.tsx';
+import { ShiftsScreen } from './screens/settings/ShiftsScreen.tsx';
+import { TravelScreen } from './screens/settings/TravelScreen.tsx';
+import { TasksScreen } from './screens/tasks/TasksScreen.tsx';
+import { TodayScreen } from './screens/today/TodayScreen.tsx';
 
-export function App() {
-  const { date } = toWallClock(useNow());
+const TABS: { route: string; label: string; icon: IconName }[] = [
+  { route: 'today', label: 'Today', icon: 'today' },
+  { route: 'tasks', label: 'Tasks', icon: 'tasks' },
+  { route: 'settings', label: 'Settings', icon: 'settings' },
+];
+
+function Screen({ route }: { route: string }) {
+  switch (route) {
+    case 'tasks': return <TasksScreen />;
+    case 'settings': return <SettingsScreen />;
+    case 'settings/shifts': return <ShiftsScreen />;
+    case 'settings/lectures': return <LecturesScreen />;
+    case 'settings/travel': return <TravelScreen />;
+    default: return <TodayScreen />;
+  }
+}
+
+function Shell() {
+  const route = useRoute();
+  const { theme } = useData().data.settings;
   const update = useAppUpdate();
+  const section = TABS.find((tab) => route.startsWith(tab.route))?.route ?? 'today';
+  useEffect(() => applyTheme(theme), [theme]);
   return (
-    <main className="page">
-      <h1>{formatDate(date)}</h1>
-      <p>Your lectures, shifts, gym and top 3 tasks will show here.</p>
+    <div className="app">
+      <Screen route={route} />
+      <nav className="tabs" aria-label="Main">
+        {TABS.map((tab) => (
+          <a key={tab.route} href={`#/${tab.route}`} aria-current={tab.route === section ? 'page' : undefined}>
+            <Icon name={tab.icon} />
+            {tab.label}
+          </a>
+        ))}
+      </nav>
       {update && (
         <div className="update" role="status">
-          <span>Update ready</span>
-          <button onClick={update}>Update</button>
+          <span>A new version is ready</span>
+          <button className="button small" onClick={update}>Update</button>
         </div>
       )}
-    </main>
+    </div>
+  );
+}
+
+const failed = (
+  <main className="page">
+    <header className="page-head"><h1>Your data could not be opened</h1></header>
+    <p className="lead">Nothing has been deleted. Close any other tabs with Today open, then try again. Private browsing can also cause this.</p>
+    <button className="button" onClick={() => location.reload()}>Try again</button>
+  </main>
+);
+
+export function App() {
+  return (
+    <ToastProvider>
+      <DataProvider loading={<main className="page" aria-busy="true" aria-label="Loading" />} failed={failed}>
+        <Shell />
+      </DataProvider>
+    </ToastProvider>
   );
 }

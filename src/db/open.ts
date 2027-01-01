@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from 'idb';
+import { DEFAULT_PRESETS } from '../domain/defaults.ts';
 import type { GymDay, Lecture, Preset, Settings, Shift, Task } from '../domain/types.ts';
 
 export interface TodaySchema extends DBSchema {
@@ -22,13 +23,14 @@ export type Migration = (db: TodayDb, tx: UpgradeTx) => void | Promise<void>;
  * any older version runs just the steps it has not had yet.
  */
 export const MIGRATIONS: Migration[] = [
-  (db) => {
+  async (db, tx) => {
     db.createObjectStore('lectures', { keyPath: 'id' });
     db.createObjectStore('shifts', { keyPath: 'id' });
     db.createObjectStore('presets', { keyPath: 'id' });
     db.createObjectStore('tasks', { keyPath: 'id' });
     db.createObjectStore('gymDays', { keyPath: 'date' });
     db.createObjectStore('settings');
+    for (const preset of DEFAULT_PRESETS) await tx.objectStore('presets').put(preset);
   },
 ];
 

@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS } from '../domain/defaults.ts';
-import type { AppData } from '../domain/types.ts';
-import type { StoreName, TodayDb } from './open.ts';
+import type { AppData, Settings } from '../domain/types.ts';
+import type { StoreName, TodayDb, TodaySchema } from './open.ts';
 
 const SETTINGS_KEY = 'main';
 const ALL_STORES: StoreName[] = ['lectures', 'shifts', 'presets', 'tasks', 'gymDays', 'settings'];
@@ -17,7 +17,8 @@ export async function loadAll(db: TodayDb): Promise<AppData> {
     tx.objectStore('settings').get(SETTINGS_KEY),
   ]);
   return {
-    lectures, shifts, presets, tasks, gymDays,
+    lectures, shifts, tasks, gymDays,
+    presets: presets.sort((a, b) => a.start.localeCompare(b.start)),
     // Defaults first, so a setting added in a later version always has a value.
     settings: { ...structuredClone(DEFAULT_SETTINGS), ...settings },
   };
@@ -44,4 +45,43 @@ export async function replaceAll(db: TodayDb, data: AppData): Promise<void> {
     throw error;
   }
   await Promise.all([...writes, tx.done]);
+}
+
+export type ListName = Exclude<StoreName, 'settings'>;
+export type Item<Name extends ListName> = TodaySchema[Name]['value'];
+
+/** Saves and removes items in one list together, so it all happens or none of it does. */
+export async function change<Name extends ListName>(
+  db: TodayDb,
+  name: Name,
+  save: Item<Name>[],
+  removeKeys: string[] = [],
+): Promise<void> {
+  const tx = db.transaction(name, 'readwrite');
+  const writes = [
+    ...removeKeys.map((key) => tx.store.delete(key)),
+    ...save.map((item) => tx.store.put(item)),
+  ];
+  tx.commit(); // Finish now rather than waiting, in case the app is closed straight after a tap.
+  await Promise.all([...writes, tx.done]);
+}
+
+/** The same change made to data in memory, so the screen can update before the save finishes. */
+export function withChange<Name extends ListName>(
+  data: AppData,
+  name: Name,
+  save: Item<Name>[],
+  removeKeys: string[] = [],
+): AppData {
+  const keyOf = (item: Item<ListName>) => ('id' in item ? item.id : item.date);
+  const gone = new Set([...removeKeys, ...save.map(keyOf)]);
+  const kept = (data[name] as Item<Name>[]).filter((item) => !gone.has(keyOf(item)));
+  return { ...data, [name]: [...kept, ...save] };
+}
+
+export async function saveSettings(db: TodayDb, settings: Settings): Promise<void> {
+  const tx = db.transaction('settings', 'readwrite');
+  const write = tx.store.put(settings, SETTINGS_KEY);
+  tx.commit();
+  await Promise.all([write, tx.done]);
 }

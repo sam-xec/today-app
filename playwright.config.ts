@@ -6,8 +6,11 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   workers: 4,
+  // Everything is local, so anything slower than this is stuck.
+  timeout: 12_000,
+  expect: { timeout: 3_000 },
   reporter: 'list',
-  use: { baseURL: 'http://localhost:4173/today-app/', timezoneId: 'Europe/Dublin' },
+  use: { baseURL: 'http://localhost:4173/today-app/', timezoneId: 'Europe/Dublin', locale: 'en-IE' },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium', ...phone } },
     { name: 'webkit', use: { browserName: 'webkit', ...phone } },

@@ -1,80 +1,82 @@
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Figtree';
+  src: url('@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+/* Each colour is light-dark(light value, dark value). color-scheme picks which one is used. */
 :root {
-  color-scheme: light;
-  --paper: #f6f3ec;
-  --ink: #1d2a24;
-  --ink-soft: #5a665f;
-  --accent: #1f5c45;
-  --on-accent: #ffffff;
+  color-scheme: light dark;
+  --paper: light-dark(#f6f3ec, #12201b);
+  --raised: light-dark(#fffdf8, #1b2c25);
+  --line: light-dark(#dcd7ca, #2f433a);
+  --control: light-dark(#858b80, #74887d);
+  --ink: light-dark(#1d2a24, #eef1ea);
+  --ink-soft: light-dark(#59645d, #a8b6ad);
+  --accent: light-dark(#1f5c45, #8fd0b0);
+  --on-accent: light-dark(#ffffff, #10241b);
+  --focus-bg: light-dark(#1f5c45, #234f3d);
+  --focus-ink: #f6f3ec;
+  --focus-soft: #cfe0d4;
+  --danger: light-dark(#a3342a, #f2a79c);
+  --lecture: light-dark(#dce7ef, #203645);
+  --lecture-ink: light-dark(#234760, #bcd8ea);
+  --shift: light-dark(#f3e2c8, #40321d);
+  --shift-ink: light-dark(#6a4310, #efcf9b);
+  --gym: light-dark(#ebdfea, #3b2c40);
+  --gym-ink: light-dark(#613f64, #e0c5e6);
+  --display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --gutter: 1.25rem;
+  --bar: 4rem;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --quick: 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --paper: #12201b;
-    --ink: #eef1ea;
-    --ink-soft: #a5b3aa;
-    --accent: #8fd0b0;
-    --on-accent: #10241b;
-  }
-}
+*, *::before, *::after { box-sizing: border-box; }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+html { background: var(--paper); -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
-  font: 400 1.0625rem/1.5 system-ui, sans-serif;
-  -webkit-text-size-adjust: 100%;
+  font: 400 1.0625rem/1.45 Figtree, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
-h1,
-p {
-  margin: 0;
-}
+h1, h2, h3, p, ol, ul, fieldset { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+button, summary, label { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-button {
-  min-height: 44px;
-  padding: 0 1.25rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-weight: 600;
-}
-
-.page {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 2rem) 1.5rem calc(env(safe-area-inset-bottom) + 2rem);
-}
-
-.page h1 {
-  font-size: clamp(2.25rem, 10vw, 3.25rem);
-  font-weight: 650;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
+h1 {
+  font: 650 clamp(2.125rem, 9.5vw, 3rem)/1.06 var(--display);
+  letter-spacing: -0.02em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
+h2 { font: 650 1.25rem/1.25 var(--display); }
+small { font-size: 0.875rem; color: var(--ink-soft); }
 
-.page p {
-  margin-top: 1rem;
-  color: var(--ink-soft);
-}
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.hint, .lead { color: var(--ink-soft); }
+.hint { font-size: 0.9375rem; }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 
-.update {
-  position: fixed;
-  inset: auto 1rem calc(env(safe-area-inset-bottom) + 1rem);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: 28rem;
-  margin: 0 auto;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }

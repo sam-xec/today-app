@@ -26,6 +26,7 @@ Push to `main`. GitHub Actions runs the checks and, if they pass, publishes to G
 - `src/domain/` holds the logic as plain functions, with tests. It knows nothing about React or storage.
 - `src/db/` saves and loads data with IndexedDB. Each change to the database is a numbered step, so updates keep existing data.
 - `sw/sw.js` saves the app's files on the device so it opens offline.
-- `src/App.tsx` draws the screen from the data.
+- `src/screens/` has a folder for each tab, and `src/components/` has the pieces they share.
+- `src/App.tsx` picks which screen to show from the address.
 
 The idea behind it: screens only display things, and decisions live in `domain/`, where they are easy to test.

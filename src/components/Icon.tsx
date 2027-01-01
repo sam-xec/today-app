@@ -1,0 +1,29 @@
+/** Simple line icons, drawn on a 24 by 24 grid. */
+const PATHS = {
+  today: 'M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',
+  tasks: 'M4 7l1.5 1.5L8 6M4 16l1.5 1.5L8 15M12 7.5h8M12 16.5h8',
+  settings: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4',
+  lecture: 'M12 6.5C10 5 7 4.7 4 5v13c3-.3 6 0 8 1.5 2-1.5 5-1.8 8-1.5V5c-3-.3-6 0-8 1.5ZM12 6.5v13',
+  shift: 'M4 9h16v10H4zM9 9V6h6v3M4 13h16',
+  gym: 'M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  left: 'M14.5 6l-6 6 6 6',
+  right: 'M9.5 6l6 6-6 6',
+  up: 'M12 19V5M6 11l6-6 6 6',
+  later: 'M12 5v14M6 13l6 6 6-6',
+  trash: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7',
+  close: 'M6 6l12 12M18 6L6 18',
+  travel: 'M12 20s6-5.5 6-10a6 6 0 1 0-12 0c0 4.5 6 10 6 10ZM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  theme: 'M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5Z',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

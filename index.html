@@ -12,6 +12,13 @@
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="%BASE_URL%icon-180.png" />
+    <script>
+      // Set a chosen theme before anything is drawn, so the screen never flashes.
+      try {
+        const theme = localStorage.getItem('today-theme');
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
