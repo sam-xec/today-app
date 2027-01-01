@@ -5,26 +5,37 @@ import { ToastProvider } from './components/ToastProvider.tsx';
 import { useRoute } from './components/useRoute.ts';
 import { DataProvider } from './db/DataProvider.tsx';
 import { useData } from './db/dataContext.ts';
+import { isDate } from './domain/time.ts';
 import { useAppUpdate } from './offline.ts';
+import { BackupScreen } from './screens/settings/BackupScreen.tsx';
+import { GymPlanScreen } from './screens/settings/GymPlanScreen.tsx';
 import { LecturesScreen } from './screens/settings/LecturesScreen.tsx';
 import { SettingsScreen } from './screens/settings/SettingsScreen.tsx';
 import { ShiftsScreen } from './screens/settings/ShiftsScreen.tsx';
 import { TravelScreen } from './screens/settings/TravelScreen.tsx';
 import { TasksScreen } from './screens/tasks/TasksScreen.tsx';
 import { TodayScreen } from './screens/today/TodayScreen.tsx';
+import { DayScreen } from './screens/week/DayScreen.tsx';
+import { WeekScreen } from './screens/week/WeekScreen.tsx';
 
 const TABS: { route: string; label: string; icon: IconName }[] = [
   { route: 'today', label: 'Today', icon: 'today' },
+  { route: 'week', label: 'Week', icon: 'week' },
   { route: 'tasks', label: 'Tasks', icon: 'tasks' },
   { route: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
 function Screen({ route }: { route: string }) {
+  const [name, date] = route.split('/');
+  if (name === 'week') return <WeekScreen date={isDate(date) ? date : null} />;
+  if (name === 'day' && isDate(date)) return <DayScreen key={date} date={date} />;
   switch (route) {
     case 'tasks': return <TasksScreen />;
     case 'settings': return <SettingsScreen />;
     case 'settings/shifts': return <ShiftsScreen />;
     case 'settings/lectures': return <LecturesScreen />;
+    case 'settings/gym': return <GymPlanScreen />;
+    case 'settings/backup': return <BackupScreen />;
     case 'settings/travel': return <TravelScreen />;
     default: return <TodayScreen />;
   }
@@ -34,10 +45,16 @@ function Shell() {
   const route = useRoute();
   const { theme } = useData().data.settings;
   const update = useAppUpdate();
-  const section = TABS.find((tab) => route.startsWith(tab.route))?.route ?? 'today';
+  const section = route.startsWith('day/') ? 'week' : (TABS.find((tab) => route.startsWith(tab.route))?.route ?? 'today');
   useEffect(() => applyTheme(theme), [theme]);
   return (
     <div className="app">
+      {update && (
+        <div className="update" role="status">
+          <span>A new version is ready</span>
+          <button className="button small" onClick={update}>Update</button>
+        </div>
+      )}
       <Screen route={route} />
       <nav className="tabs" aria-label="Main">
         {TABS.map((tab) => (
@@ -47,12 +64,6 @@ function Shell() {
           </a>
         ))}
       </nav>
-      {update && (
-        <div className="update" role="status">
-          <span>A new version is ready</span>
-          <button className="button small" onClick={update}>Update</button>
-        </div>
-      )}
     </div>
   );
 }

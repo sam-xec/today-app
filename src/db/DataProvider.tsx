@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useToast } from '../components/toastContext.ts';
+import { startReminder } from '../domain/backup.ts';
 import type { AppData } from '../domain/types.ts';
 import { DataContext, type DataActions } from './dataContext.ts';
 import { openTodayDb, type TodayDb } from './open.ts';
-import { change, loadAll, saveSettings, withChange } from './store.ts';
+import { change, loadAll, replaceAll, saveSettings, withChange } from './store.ts';
 
 const CHANNEL = 'today-changes';
 
@@ -34,6 +35,8 @@ export function DataProvider({ children, loading, failed }: Props) {
     const start = async () => {
       opened = await openTodayDb();
       if (closed) return opened.close();
+      const { settings } = await loadAll(opened);
+      if (settings.remindBackupAt === null) await saveSettings(opened, startReminder(settings, Date.now()));
       await reload();
       setDb(opened);
     };
@@ -71,6 +74,10 @@ export function DataProvider({ children, loading, failed }: Props) {
       saveSettings: (settings) => {
         setData((current) => current && { ...current, settings });
         return finish(saveSettings(db, settings));
+      },
+      replaceAll: (next) => {
+        setData(next);
+        return finish(replaceAll(db, next));
       },
     };
   }, [db, toast]);

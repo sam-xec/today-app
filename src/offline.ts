@@ -7,11 +7,12 @@ export function useAppUpdate(): (() => void) | null {
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
     let stopped = false;
+    // Checked once, now: on a first visit the new worker can take control before we hear it is installed.
+    const firstVisit = !navigator.serviceWorker.controller;
     let registration: ServiceWorkerRegistration | undefined;
 
     const notice = (worker: ServiceWorker | null) => {
-      // With no controller this is the first install, not an update.
-      if (worker && navigator.serviceWorker.controller && !stopped) setWaiting(worker);
+      if (worker && !firstVisit && !stopped) setWaiting(worker);
     };
     const checkAgain = () => {
       if (document.visibilityState === 'visible') registration?.update().catch(() => undefined);

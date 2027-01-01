@@ -5,9 +5,10 @@ import { Sheet } from '../../components/Sheet.tsx';
 import { useToast } from '../../components/toastContext.ts';
 import { useNow } from '../../components/useNow.ts';
 import { useData } from '../../db/dataContext.ts';
-import { hasRoom, laterTasks, moveToLater, newTask, placeToday } from '../../domain/tasks.ts';
-import { toWallClock } from '../../domain/time.ts';
+import { hasRoom, laterTasks, moveToLater, newTask, placeToday, reorder } from '../../domain/tasks.ts';
+import { isDate, toWallClock } from '../../domain/time.ts';
 import type { Task } from '../../domain/types.ts';
+import { LaterList } from './LaterList.tsx';
 
 export function TasksScreen() {
   const { data, change } = useData();
@@ -15,7 +16,7 @@ export function TasksScreen() {
   const toast = useToast();
   const [title, setTitle] = useState('');
   const [editing, setEditing] = useState<Task | null>(null);
-  const later = laterTasks(data.tasks, date);
+  const later = laterTasks(data.tasks);
   const room = hasRoom(data.tasks, date);
 
   const add = async () => {
@@ -40,16 +41,13 @@ export function TasksScreen() {
       {later.length === 0 ? (
         <p className="empty">Nothing waiting. Add anything you don’t need to do today.</p>
       ) : (
-        <ul className="rows">
-          {later.map((task) => (
-            <li key={task.id}>
-              <button className="row-main" onClick={() => setEditing(task)}>{task.title}</button>
-              <button className="button quiet small" onClick={() => void toToday(task)} aria-label={`Do ${task.title} today`}>
-                <Icon name="up" size={18} /> Today
-              </button>
-            </li>
-          ))}
-        </ul>
+        <LaterList
+          tasks={later}
+          date={date}
+          onEdit={setEditing}
+          onToday={(task) => void toToday(task)}
+          onMove={(from, to) => void change('tasks', reorder(later, from, to))}
+        />
       )}
       <form
         className="quick-add docked"
@@ -85,6 +83,12 @@ export function TasksScreen() {
               maxLength={200}
               value={editing.title}
               onChange={(event) => setEditing({ ...editing, title: event.target.value })}
+            />
+            <Field
+              label="Due date (optional)"
+              type="date"
+              value={editing.dueDate ?? ''}
+              onChange={(event) => setEditing({ ...editing, dueDate: isDate(event.target.value) ? event.target.value : null })}
             />
             <div className="form-actions">
               <button type="button" className="button danger" onClick={() => void remove(editing)}>Delete</button>

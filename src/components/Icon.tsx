@@ -1,6 +1,11 @@
 /** Simple line icons, drawn on a 24 by 24 grid. */
 const PATHS = {
   today: 'M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',
+  week: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7',
+  warning: 'M12 4 21 19.5H3L12 4ZM12 10v4.5M12 17v.1',
+  grip: 'M5 9h14M5 15h14',
+  backup: 'M12 4v10M8 10.5l4 4 4-4M5 19.5h14',
+  out: 'M9 5h10v10M19 5 6 18',
   tasks: 'M4 7l1.5 1.5L8 6M4 16l1.5 1.5L8 15M12 7.5h8M12 16.5h8',
   settings: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4',
   lecture: 'M12 6.5C10 5 7 4.7 4 5v13c3-.3 6 0 8 1.5 2-1.5 5-1.8 8-1.5V5c-3-.3-6 0-8 1.5ZM12 6.5v13',

@@ -1,4 +1,4 @@
-import { useId, type ComponentProps } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 
 export function Field({ label, hint, ...input }: { label: string; hint?: string } & ComponentProps<'input'>) {
   const id = useId();
@@ -8,6 +8,26 @@ export function Field({ label, hint, ...input }: { label: string; hint?: string 
       <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
     </div>
+  );
+}
+
+export function SelectField({ label, children, ...select }: { label: string; children: ReactNode } & ComponentProps<'select'>) {
+  const id = useId();
+  return (
+    <div className="field inline">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} {...select}>{children}</select>
+    </div>
+  );
+}
+
+export function Switch({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="switch">
+      <span>{label}{hint && <small>{hint}</small>}</span>
+      <input type="checkbox" role="switch" checked={on} onChange={(event) => onChange(event.target.checked)} />
+      <i aria-hidden="true" />
+    </label>
   );
 }
 

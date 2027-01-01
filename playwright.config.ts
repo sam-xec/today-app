@@ -5,7 +5,7 @@ const phone = { viewport: { width: 390, height: 844 }, hasTouch: true };
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  workers: 4,
+  workers: process.env.CI ? 2 : 6,
   // Everything is local, so anything slower than this is stuck.
   timeout: 12_000,
   expect: { timeout: 3_000 },

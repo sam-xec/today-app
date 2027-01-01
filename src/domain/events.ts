@@ -1,5 +1,6 @@
+import { GYM_NAMES, gymOn } from './gym.ts';
 import { LECTURE_NAMES, lecturesOn } from './lectures.ts';
-import { addDays, dayInterval, toInterval, type Interval } from './time.ts';
+import { addDays, dayInterval, fromMinutes, toInterval, toMinutes, type Interval } from './time.ts';
 import type { AppData, DateStr, Preset, Shift, TimeStr } from './types.ts';
 
 export type Place = 'uni' | 'work' | 'gym';
@@ -15,6 +16,8 @@ export interface DayEvent extends Interval {
   date: DateStr;
   startTime: TimeStr;
   endTime: TimeStr;
+  /** Only a gym session can be marked done. */
+  done: boolean;
 }
 
 export function shiftName(shift: Shift, presets: Preset[]): string {
@@ -22,8 +25,38 @@ export function shiftName(shift: Shift, presets: Preset[]): string {
   return preset ? `${preset.name} shift` : 'Shift';
 }
 
+function inOrder(events: DayEvent[]): DayEvent[] {
+  return events.sort((a, b) => a.start - b.start || a.end - b.end);
+}
+
+/** The gym session at a given start time, as an event. */
+export function gymEvent(data: AppData, date: DateStr, start: TimeStr): DayEvent {
+  const gym = gymOn(data, date);
+  const end = fromMinutes(toMinutes(start) + data.settings.gymMinutes);
+  return {
+    key: `gym-${date}`,
+    kind: 'gym',
+    title: GYM_NAMES[gym.type],
+    detail: '',
+    place: 'gym',
+    date,
+    startTime: start,
+    endTime: end,
+    done: gym.done,
+    ...toInterval(date, start, end),
+  };
+}
+
 /** Everything on this day, in time order, including a shift still running from last night. */
 export function eventsOn(data: AppData, date: DateStr): DayEvent[] {
+  const events = fixedEventsOn(data, date);
+  const gym = gymOn(data, date);
+  if (gym.type !== 'rest') events.push(gymEvent(data, date, gym.start));
+  return inOrder(events);
+}
+
+/** Lectures and shifts only: the things a gym session has to fit around. */
+export function fixedEventsOn(data: AppData, date: DateStr): DayEvent[] {
   const day = dayInterval(date);
   const events: DayEvent[] = lecturesOn(data.lectures, date).map((lecture) => ({
     key: `lecture-${lecture.id}-${date}`,
@@ -34,6 +67,7 @@ export function eventsOn(data: AppData, date: DateStr): DayEvent[] {
     date,
     startTime: lecture.start,
     endTime: lecture.end,
+    done: false,
     ...toInterval(date, lecture.start, lecture.end),
   }));
 
@@ -50,8 +84,9 @@ export function eventsOn(data: AppData, date: DateStr): DayEvent[] {
       date: shift.date,
       startTime: shift.start,
       endTime: shift.end,
+      done: false,
       ...interval,
     });
   }
-  return events.sort((a, b) => a.start - b.start || a.end - b.end);
+  return inOrder(events);
 }

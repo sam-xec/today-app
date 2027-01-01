@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   theme: 'auto',
   lastBackupAt: null,
+  remindBackupAt: null,
   setupDone: false,
 };
 

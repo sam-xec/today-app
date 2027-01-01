@@ -34,7 +34,10 @@
 }
 .tabs a[aria-current] { color: var(--accent); }
 
-.toast-area, .update { position: fixed; inset: auto 0 calc(var(--bar) + var(--safe-bottom) + 0.75rem); z-index: 4; max-width: 28rem; margin: 0 auto; padding: 0 var(--gutter); }
+.toast-area { --above: 0rem; position: fixed; inset: auto 0 calc(var(--bar) + var(--safe-bottom) + var(--above) + 0.75rem); z-index: 4; max-width: 28rem; margin: 0 auto; padding: 0 var(--gutter); }
+/* Sit above controls that are fixed to the bottom, so a message never covers a button. */
+body:has(.docked) .toast-area { --above: 4.5rem; }
+body:has(.preset-bar) .toast-area { --above: 11.5rem; }
 .toast, .update { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .toast {
   min-height: 52px;
@@ -45,7 +48,9 @@
   animation: rise var(--quick);
 }
 .toast button { min-height: 44px; padding: 0 0.875rem; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.update { z-index: 3; width: calc(100% - 2 * var(--gutter)); padding: 0.5rem 0.5rem 0.5rem 1.125rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--raised); }
+/* In the page rather than over it, so it never covers anything. */
+.update { max-width: 42rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 0.5rem) var(--gutter) 0.5rem; border-bottom: 1px solid var(--line); }
+.update + .page { padding-top: 1rem; }
 @keyframes rise { from { opacity: 0; transform: translateY(0.75rem); } }
 
 @media (min-width: 60rem) {
@@ -65,11 +70,12 @@
   .page { padding-top: 3rem; }
   .page.today {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
+    grid-auto-rows: auto;
     column-gap: 4rem;
     max-width: 68rem;
   }
   .today-head { grid-column: 1 / -1; }
-  .today .timeline { grid-column: 2; grid-row: 2 / 4; }
-  .today .top-three { grid-column: 1; }
+  .today > * { grid-column: 1; }
+  .today > .today-head { grid-column: 1 / -1; }
+  .today > .timeline { grid-column: 2; grid-row: 2 / span 12; }
 }

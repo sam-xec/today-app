@@ -86,6 +86,8 @@ export interface Settings {
   travel: Travel;
   theme: Theme;
   lastBackupAt: number | null;
+  /** When to next suggest a backup. Null until the app is first opened. */
+  remindBackupAt: number | null;
   setupDone: boolean;
 }
 

@@ -6,7 +6,7 @@ import { classDates, happensOn, semesterWeeks, setWeekSkipped, sharedSkippedWeek
 import { countdown, nowAndNext } from './nowNext.ts';
 import { copyLastWeek, shiftMinutes, shiftsInWeek } from './shifts.ts';
 import { summarise } from './summary.ts';
-import { laterTasks, moveToLater, newTask, placeToday, toggleDone, topTasks } from './tasks.ts';
+import { laterTasks, leftoverTasks, moveToLater, newTask, placeToday, reorder, toggleDone, topTasks } from './tasks.ts';
 import { toInstant, toWallClock, type Interval } from './time.ts';
 import { tripBetween } from './travel.ts';
 import type { AppData, Lecture, Shift, Task } from './types.ts';
@@ -20,7 +20,12 @@ const lecture = (changes: Partial<Lecture> = {}): Lecture => ({
 const shift = (changes: Partial<Shift> = {}): Shift => ({
   id: 's1', date: MONDAY, start: '17:00', end: '01:00', presetId: 'preset-close', note: '', ...changes,
 });
-const withData = (changes: Partial<AppData>): AppData => ({ ...emptyData(), ...changes });
+/** Made-up data with no gym plan, so these tests only see lectures and shifts. */
+const withData = (changes: Partial<AppData>): AppData => {
+  const data = emptyData();
+  data.settings.gymPlan = ['rest', 'rest', 'rest', 'rest', 'rest', 'rest', 'rest'];
+  return { ...data, ...changes };
+};
 const clock = (gaps: Interval[]) =>
   gaps.map((gap) => `${toWallClock(gap.start).time}-${toWallClock(gap.end).time}`);
 
@@ -143,12 +148,12 @@ describe('summary', () => {
     summarise(eventsOn(withData(changes), date), date, toInstant(date, time));
   it('says what the day holds', () => {
     expect(line({ lectures: [lecture(), lecture({ id: 'l2', start: '12:00', end: '13:00' })], shifts: [shift()] }))
-      .toBe('2 lectures, close shift at 17:00');
-    expect(line({ lectures: [lecture(), lecture({ id: 'l2', type: 'lab' })] })).toBe('2 classes');
-    expect(line({ lectures: [lecture({ type: 'lab' })] })).toBe('1 lab');
-    expect(line({ shifts: [shift()] }, '2027-02-02')).toBe('Close shift until 01:00');
-    expect(line({ shifts: [shift()] }, '2027-02-02', '08:00')).toBe('Nothing on');
-    expect(line({})).toBe('Nothing on');
+      .toBe('2 lectures, close shift at 17:00, rest day');
+    expect(line({ lectures: [lecture(), lecture({ id: 'l2', type: 'lab' })] })).toBe('2 classes, rest day');
+    expect(line({ lectures: [lecture({ type: 'lab' })] })).toBe('1 lab, rest day');
+    expect(line({ shifts: [shift()] }, '2027-02-02')).toBe('Close shift until 01:00, rest day');
+    expect(line({ shifts: [shift()] }, '2027-02-02', '08:00')).toBe('Nothing on, rest day');
+    expect(line({})).toBe('Nothing on, rest day');
   });
 });
 
@@ -158,7 +163,7 @@ describe('top 3', () => {
 
   it('sends a fourth task to Later', () => {
     expect(topTasks(four, MONDAY).map((task) => task.id)).toEqual(['a', 'b', 'c']);
-    expect(laterTasks(four, MONDAY).map((task) => task.id)).toEqual(['d']);
+    expect(laterTasks(four).map((task) => task.id)).toEqual(['d']);
   });
 
   it('keeps the slot of a finished task, and can undo it', () => {
@@ -173,6 +178,14 @@ describe('top 3', () => {
   });
 
   it('never loses a task left unfinished from an earlier day', () => {
-    expect(laterTasks(four, '2027-02-02')).toHaveLength(4);
+    expect(leftoverTasks(four, '2027-02-02').map((task) => task.id)).toEqual(['a', 'b', 'c']);
+    expect(leftoverTasks(four, MONDAY)).toHaveLength(0);
+  });
+
+  it('reorders a list and only returns what moved', () => {
+    const list = ['a', 'b', 'c', 'd'].map((id, order) => ({ ...newTask(id, id), order }));
+    const changed = reorder(list, 0, 2);
+    expect(changed.map((task) => [task.id, task.order])).toEqual([['b', 0], ['c', 1], ['a', 2]]);
+    expect(reorder(list, 1, 1)).toEqual([]);
   });
 });

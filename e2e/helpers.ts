@@ -56,6 +56,14 @@ export const task = (id: string, title: string, order: number, more: Partial<Tas
   id, title, dueDate: null, status: 'today', day: MONDAY, order, completedAt: null, ...more,
 });
 
+/** Problems the browser reports. Check it is empty at the end of a test. */
+export function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  page.on('pageerror', (error) => errors.push(String(error)));
+  return errors;
+}
+
 export const NORMAL = {
   lectures: [lecture('a', 'Example Networks', '10:00', '11:00'), lecture('b', 'Example Databases', '12:00', '14:00', { type: 'lab', room: 'Lab 2' })],
   shifts: [shift('s', MONDAY, '17:00', '01:00', 'preset-close')],
@@ -73,4 +81,29 @@ export const BUSY = {
   ),
   shifts: [shift('n', '2027-01-31', '20:00', '02:00'), shift('s', MONDAY, '17:00', '01:00', 'preset-close')],
   tasks: [task('t1', LONG, 0), task('t2', 'Short one', 1), task('t3', 'Another', 2), task('t4', LONG, 3, { status: 'later', day: null })],
+};
+
+export const REVIEW = {
+  ...NORMAL,
+  tasks: [
+    task('y1', 'Reply to the landlord example', 0, { day: '2027-01-31' }),
+    task('y2', 'Read chapter 4', 1, { day: '2027-01-31' }),
+    task('t1', 'Finish lab report', 2),
+  ],
+};
+
+export const WEEK = {
+  lectures: [
+    ...NORMAL.lectures,
+    lecture('c', 'Example Systems', '09:00', '11:00', { weekday: 3 }),
+    lecture('d', 'Example Maths', '16:00', '18:00', { weekday: 3, type: 'tutorial', room: 'Room 5' }),
+    lecture('e', 'Example Networks', '13:00', '14:00', { weekday: 4 }),
+  ],
+  shifts: [
+    shift('s', MONDAY, '17:00', '01:00', 'preset-close'),
+    shift('w', '2027-02-03', '17:00', '01:00', 'preset-close'),
+    shift('f', '2027-02-05', '11:00', '19:00', 'preset-mid'),
+    shift('u', '2027-02-07', '07:00', '15:00', 'preset-open'),
+  ],
+  gymDays: [{ date: '2027-02-02', type: 'lower' as const, start: null, done: true }],
 };

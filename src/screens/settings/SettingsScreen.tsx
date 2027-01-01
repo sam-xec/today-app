@@ -1,6 +1,7 @@
 import { Choice } from '../../components/fields.tsx';
 import { Icon, type IconName } from '../../components/Icon.tsx';
 import { useData } from '../../db/dataContext.ts';
+import { formatDate, toWallClock } from '../../domain/time.ts';
 import type { Theme } from '../../domain/types.ts';
 
 const THEMES = [
@@ -19,7 +20,9 @@ export function SettingsScreen() {
   const links: { href: string; icon: IconName; title: string; detail: string }[] = [
     { href: '#/settings/shifts', icon: 'shift', title: 'Shifts', detail: 'Enter a whole week at once' },
     { href: '#/settings/lectures', icon: 'lecture', title: 'Lectures', detail: count(data.lectures.length, 'weekly class', 'weekly classes') },
+    { href: '#/settings/gym', icon: 'gym', title: 'Gym plan', detail: `${data.settings.gymPlan.filter((type) => type !== 'rest').length} days a week` },
     { href: '#/settings/travel', icon: 'travel', title: 'Travel time', detail: travelSet ? 'Used for when to leave' : 'Not set' },
+    { href: '#/settings/backup', icon: 'backup', title: 'Backup', detail: data.settings.lastBackupAt ? `Last saved ${formatDate(toWallClock(data.settings.lastBackupAt).date, { day: 'numeric', month: 'long' })}` : 'Not backed up yet' },
   ];
   return (
     <main className="page">

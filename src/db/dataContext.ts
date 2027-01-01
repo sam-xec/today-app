@@ -6,6 +6,8 @@ export interface DataActions {
   /** Saves and removes items in one list. */
   change: <Name extends ListName>(name: Name, save: Item<Name>[], removeKeys?: string[]) => Promise<void>;
   saveSettings: (settings: Settings) => Promise<void>;
+  /** Swaps everything for other data, such as a backup. All or nothing. */
+  replaceAll: (data: AppData) => Promise<void>;
 }
 
 export const DataContext = createContext<(DataActions & { data: AppData }) | null>(null);

@@ -3,6 +3,8 @@ import { Icon } from '../../components/Icon.tsx';
 import { useToast } from '../../components/toastContext.ts';
 import { useNow } from '../../components/useNow.ts';
 import { useData } from '../../db/dataContext.ts';
+import { clashNotes, findClashes } from '../../domain/clashes.ts';
+import { fixedEventsOn } from '../../domain/events.ts';
 import { copyLastWeek, shiftMinutes, shiftsInWeek } from '../../domain/shifts.ts';
 import { addDays, formatDate, mondayOf, toWallClock, weekDates } from '../../domain/time.ts';
 import type { DateStr, Preset, Shift } from '../../domain/types.ts';
@@ -67,6 +69,16 @@ export function ShiftsScreen() {
       <ol className="shift-days">
         {days.map((date, index) => {
           const shifts = week.filter((shift) => shift.date === date);
+          // A night shift can also run into the next morning's lectures.
+          const notes = new Set(
+            [date, addDays(date, 1)].flatMap((day) => {
+              const events = fixedEventsOn(data, day);
+              const clashes = findClashes(events, data.settings.travel);
+              return events
+                .filter((event) => shifts.some((shift) => event.key === `shift-${shift.id}`))
+                .flatMap((event) => clashNotes(event, clashes).map((note) => note.text));
+            }),
+          );
           return (
             <li key={date} className={index === dayIndex ? 'selected' : undefined}>
               <button className="day-pick" aria-pressed={index === dayIndex} aria-label={formatDate(date)} onClick={() => setDayIndex(index)}>
@@ -77,6 +89,9 @@ export function ShiftsScreen() {
                 <button key={shift.id} className="shift-pill" onClick={() => setEditing(shift)} aria-label={`Edit shift ${shift.start} to ${shift.end}, ${formatDate(date)}`}>
                   {shift.start} to {shift.end}
                 </button>
+              ))}
+              {[...notes].map((note) => (
+                <p key={note} className="clash overlap"><Icon name="warning" size={18} /> {note}</p>
               ))}
             </li>
           );

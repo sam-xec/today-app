@@ -76,3 +76,28 @@ details summary { min-height: 44px; padding: 0.625rem 0; font-weight: 600; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; }
 @keyframes sheet-up { from { transform: translateY(2.5rem); opacity: 0; } }
 @media (min-width: 60rem) { .sheet { margin: auto; border-radius: 1.5rem; } }
+
+select { width: 100%; min-height: 48px; padding: 0 2.25rem 0 0.875rem; border: 1px solid var(--control); border-radius: 0.75rem; background: var(--raised); color: inherit; font: inherit; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%), linear-gradient(-45deg, transparent 50%, var(--ink-soft) 50%); background-position: right 1.25rem center, right 0.9375rem center; background-size: 5px 5px; background-repeat: no-repeat; }
+.field.inline { grid-template-columns: 1fr 10rem; align-items: center; }
+.field.inline label { font-size: 1.0625rem; font-weight: 400; }
+.plan-list { display: grid; gap: 0.5rem; }
+
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; position: relative; min-height: 56px; }
+.switch small { display: block; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch i { flex: none; width: 3.25rem; height: 2rem; padding: 0.1875rem; border-radius: 999px; background: var(--control); transition: background var(--quick); }
+.switch i::before { content: ''; display: block; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: #fff; transition: transform var(--quick); }
+.switch input:checked + i { background: light-dark(#1f5c45, #4c9a78); }
+.switch input:checked + i::before { transform: translateX(1.25rem); }
+.switch input:focus-visible + i { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.danger-text { color: var(--danger) !important; }
+.text-link { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+.changes { display: grid; gap: 0.5rem; }
+.changes strong { display: inline-block; min-width: 7.5rem; }
+.move-time { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: end; }
+h3 { font-size: 1.0625rem; font-weight: 650; }
+
+.later li { position: relative; background: var(--paper); }
+.later .dragging { z-index: 1; border-radius: 0.875rem; background: var(--raised); box-shadow: 0 6px 20px rgb(10 20 15 / 0.2); }
+.grip { margin-left: -0.75rem; cursor: grab; touch-action: none; }

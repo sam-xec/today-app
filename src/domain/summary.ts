@@ -1,8 +1,10 @@
 import type { DayEvent } from './events.ts';
 import type { DateStr } from './types.ts';
 
+const GYM_DAY_WORDS: Record<string, string> = { Upper: 'upper day', Lower: 'lower day' };
+
 /**
- * The day in one line, such as "2 lectures, close shift at 17:00".
+ * The day in one line, such as "2 lectures, close shift at 17:00, upper day".
  * A shift from the night before is left out once it is over.
  */
 export function summarise(all: DayEvent[], date: DateStr, now: number): string {
@@ -19,7 +21,9 @@ export function summarise(all: DayEvent[], date: DateStr, now: number): string {
     const name = shift.title.toLowerCase();
     parts.push(shift.date === date ? `${name} at ${shift.startTime}` : `${name} until ${shift.endTime}`);
   }
-  if (parts.length === 0) return 'Nothing on';
+  if (parts.length === 0) parts.push('nothing on');
+  const gym = events.find((event) => event.kind === 'gym');
+  parts.push(gym ? GYM_DAY_WORDS[gym.title] ?? gym.title.toLowerCase() : 'rest day');
   const line = parts.join(', ');
   return line[0]!.toUpperCase() + line.slice(1);
 }

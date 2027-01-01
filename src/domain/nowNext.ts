@@ -29,7 +29,7 @@ export function nowAndNext(data: AppData, instant: number): NowNext {
   const today = toWallClock(instant).date;
   const events = new Map<string, DayEvent>();
   for (let day = 0; day <= DAYS_AHEAD; day += 1) {
-    for (const event of eventsOn(data, addDays(today, day))) events.set(event.key, event);
+    for (const event of eventsOn(data, addDays(today, day))) if (!event.done) events.set(event.key, event);
   }
   const all = [...events.values()].sort((a, b) => a.start - b.start);
   // With two at once, show the one that started most recently.

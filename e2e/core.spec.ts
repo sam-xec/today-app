@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { NORMAL, openAt, reloadAfterSave, seed } from './helpers.ts';
+import { MONDAY, NORMAL, openAt, reloadAfterSave, seed } from './helpers.ts';
 
 test('a full week of shifts takes one tap a day, and is kept', async ({ page }) => {
   await openAt(page, 'settings/shifts');
@@ -16,12 +16,15 @@ test('a full week of shifts takes one tap a day, and is kept', async ({ page }) 
   await expect(page.locator('.shift-pill')).toHaveCount(0);
   await page.getByRole('button', { name: 'Copy last week' }).click();
   await expect(page.locator('.shift-pill')).toHaveCount(5);
+  const message = (await page.locator('.toast').boundingBox())!;
+  const buttons = (await page.locator('.preset-bar').boundingBox())!;
+  expect(message.y + message.height).toBeLessThanOrEqual(buttons.y);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('.shift-pill')).toHaveCount(0);
 
   await openAt(page, 'today');
   await reloadAfterSave(page);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Close shift at 17:00');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Close shift at 17:00, upper day');
 });
 
 test('custom shifts can be added, edited, deleted and brought back', async ({ page }) => {
@@ -53,7 +56,7 @@ test('a class can be added, cancelled once, and skipped for a week', async ({ pa
   await page.getByLabel('Ends', { exact: true }).fill('16:00');
   await page.getByRole('button', { name: 'Save' }).click();
   await page.goto('./#/today');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 lab');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 lab, upper day');
 
   await page.goto('./#/settings/lectures');
   await page.getByRole('button', { name: /Example Networks/ }).click();
@@ -61,7 +64,7 @@ test('a class can be added, cancelled once, and skipped for a week', async ({ pa
   await page.getByLabel('Monday 1 February is cancelled').check();
   await page.getByRole('button', { name: 'Save' }).click();
   await page.goto('./#/today');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nothing on');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nothing on, upper day');
 
   await page.goto('./#/settings/lectures');
   await page.getByText('Weeks off').click();
@@ -98,7 +101,7 @@ test('shows what is next, when to leave and free time', async ({ page }) => {
   await page.getByLabel('University', { exact: true }).fill('40');
   await page.getByLabel('Work', { exact: true }).fill('10');
   await page.getByLabel('Work', { exact: true }).blur();
-  await seed(page, NORMAL);
+  await seed(page, { ...NORMAL, gymDays: [{ date: MONDAY, type: 'rest', start: null, done: false }] });
   await page.goto('./#/today');
   const panel = page.getByRole('region', { name: 'Next' });
   await expect(panel).toContainText('Example Databases');

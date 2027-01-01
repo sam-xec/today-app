@@ -9,11 +9,24 @@ export function topTasks(tasks: Task[], date: DateStr): Task[] {
     .sort((a, b) => a.order - b.order);
 }
 
-/** The Later list, plus anything left unfinished from an earlier day so it is never lost. */
-export function laterTasks(tasks: Task[], date: DateStr): Task[] {
+/** Unfinished tasks from an earlier day's Top 3, waiting for keep, later or drop. */
+export function leftoverTasks(tasks: Task[], date: DateStr): Task[] {
   return tasks
-    .filter((task) => task.status === 'later' || (task.status === 'today' && task.day! < date))
+    .filter((task) => task.status === 'today' && task.day !== null && task.day < date)
     .sort((a, b) => a.order - b.order);
+}
+
+export function laterTasks(tasks: Task[]): Task[] {
+  return tasks.filter((task) => task.status === 'later').sort((a, b) => a.order - b.order);
+}
+
+/** Moves one task in a list. Returns only the tasks whose place changed. */
+export function reorder(list: Task[], from: number, to: number): Task[] {
+  const moved = [...list];
+  moved.splice(to, 0, ...moved.splice(from, 1));
+  return moved
+    .map((task, index) => ({ ...task, order: list[index]!.order }))
+    .filter((task, index) => task.id !== list[index]!.id);
 }
 
 export function hasRoom(tasks: Task[], date: DateStr): boolean {

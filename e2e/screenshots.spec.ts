@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { BUSY, NORMAL, openAt, seed } from './helpers.ts';
+import { BUSY, NORMAL, REVIEW, WEEK, openAt, seed } from './helpers.ts';
 
 /*
  * Saves pictures to look at by eye, in screenshots/ (not committed), and on
@@ -17,6 +17,13 @@ const screens: Screen[] = [
   { name: 'today', route: 'today', data: NORMAL },
   { name: 'today-busy', route: 'today', data: BUSY },
   { name: 'today-empty', route: 'today', data: {} },
+  { name: 'today-review', route: 'today', data: REVIEW },
+  { name: 'move-gym', route: 'today', data: NORMAL, open: (page) => page.getByRole('button', { name: 'Move', exact: true }).click() },
+  { name: 'week', route: 'week', data: WEEK },
+  { name: 'day', route: 'day/2027-02-03', data: WEEK },
+  { name: 'gym-plan', route: 'settings/gym', data: {} },
+  { name: 'backup', route: 'settings/backup', data: NORMAL },
+  { name: 'wipe', route: 'settings/backup', data: NORMAL, open: (page) => page.getByRole('button', { name: 'Delete everything' }).click() },
   { name: 'tasks', route: 'tasks', data: BUSY },
   { name: 'settings', route: 'settings', data: NORMAL },
   { name: 'shifts', route: 'settings/shifts', data: NORMAL },
@@ -43,7 +50,7 @@ for (const [size, viewport] of Object.entries(sizes)) {
         await page.screenshot({ path: `screenshots/${browserName}/${screen.name}-${size}-${colorScheme}.png` });
         await page.screenshot({ path: `screenshots/${browserName}/full/${screen.name}-${size}-${colorScheme}.png`, fullPage: true });
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-        const small = await page.locator('button:visible, a:visible').evaluateAll((items) =>
+        const small = await page.locator('button:visible, a:visible, select:visible').evaluateAll((items) =>
           items.filter((item) => item.getBoundingClientRect().height < 44 || item.getBoundingClientRect().width < 44).map((item) => item.textContent));
         expect(small).toEqual([]);
         if (browserName === 'chromium') {
