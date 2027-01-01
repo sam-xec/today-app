@@ -5,10 +5,20 @@ import type { AppData, Lecture, Shift, Task } from '../src/domain/types.ts';
 export const NOW = new Date('2027-02-01T11:20:00Z');
 export const MONDAY = '2027-02-01';
 
+/** Opens a screen as someone who has finished, or skipped, first use. */
 export async function openAt(page: Page, route = '', now = NOW) {
   await page.clock.setFixedTime(now);
+  await page.goto('./#/today');
+  await skipSetup(page);
   await page.goto(`./#/${route}`);
   await page.getByRole('heading', { level: 1 }).waitFor();
+}
+
+export async function skipSetup(page: Page) {
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  const skip = page.getByRole('button', { name: 'Skip for now' });
+  if (await skip.isVisible()) await skip.click();
+  await skip.waitFor({ state: 'detached' });
 }
 
 /** Puts made-up data straight into storage, then reloads. */

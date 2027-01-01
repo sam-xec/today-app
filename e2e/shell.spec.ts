@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { reloadAfterSave } from './helpers.ts';
+import { reloadAfterSave, skipSetup } from './helpers.ts';
 
 test('shows the Irish date and rolls over at midnight while open', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-07-05T22:59:50Z') });
   await page.goto('./');
+  await skipSetup(page);
   await expect(page.locator('header time')).toHaveText('Monday 5 July');
   await page.clock.runFor(15_000);
   await expect(page.locator('header time')).toHaveText('Tuesday 6 July');
@@ -25,6 +26,7 @@ test('offers a real update, keeps data, and moves to the new version', async ({ 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   test.skip(!(await page.evaluate(() => caches.has('today-shell-older'))), 'This browser does not let tests replace the worker file');
+  await skipSetup(page);
   await page.getByLabel('New task', { exact: true }).fill('Still here');
   await page.getByLabel('New task', { exact: true }).press('Enter');
   await expect(page.locator('.task-title')).toHaveText('Still here');

@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import { Sheet } from '../../components/Sheet.tsx';
 import { useToast } from '../../components/toastContext.ts';
 import { useData } from '../../db/dataContext.ts';
-import { afterBackup, compareData, makeBackup, readBackup, startReminder, type ListChange } from '../../domain/backup.ts';
-import { emptyData } from '../../domain/defaults.ts';
+import { afterBackup, compareData, makeBackup, readBackup, type ListChange } from '../../domain/backup.ts';
+import { freshData } from '../../domain/sampleData.ts';
 import { formatDate, toWallClock } from '../../domain/time.ts';
 import type { AppData } from '../../domain/types.ts';
 import { saveFile } from './saveFile.ts';
@@ -103,8 +103,8 @@ export function BackupScreen() {
             <button
               className="button danger"
               onClick={() => {
-                const empty = emptyData();
-                void replace({ ...empty, settings: startReminder(empty.settings, Date.now()) }, 'Everything was deleted.');
+                void replace(freshData(data.settings.theme, Date.now()), 'Everything was deleted.');
+                location.hash = '#/today';
               }}
             >
               Delete

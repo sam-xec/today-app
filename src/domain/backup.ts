@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from './defaults.ts';
 import { isDate, isTime } from './time.ts';
 import type { AppData, DateStr, GymType, LectureType, Settings, TaskStatus, Theme, Travel, WeekPlan } from './types.ts';
 
@@ -92,6 +93,12 @@ const weekPlan: Reader<WeekPlan> = (value, path) => {
 };
 const minutes = number(0, 300);
 
+/** Settings added in later versions are missing from older backups, so those use the default. */
+const withDefaults = (read: Reader<Settings>): Reader<Settings> => (value, path) => {
+  if (typeof value !== 'object' || value === null) throw new BackupError(path);
+  return read({ ...structuredClone(DEFAULT_SETTINGS), ...value }, path);
+};
+
 const appData = shape<AppData>({
   lectures: uniqueBy(shape({
     id, module: text(200), type: oneOf<LectureType>('lecture', 'lab', 'tutorial'), room: text(200),
@@ -105,15 +112,15 @@ const appData = shape<AppData>({
     day: orNull(date), order: number(0), completedAt: orNull(number(0)),
   }), byId),
   gymDays: uniqueBy(shape({ date, type: gymType, start: orNull(time), done: yesNo }), (day: { date: DateStr }) => day.date),
-  settings: shape<Settings>({
+  settings: withDefaults(shape<Settings>({
     gymPlan: weekPlan, busyPlan: weekPlan, busyWeeks: listOf(date), gymStart: time, gymMinutes: number(15, 240),
     travel: shape<Travel>({
       homeToUni: minutes, homeToWork: minutes, homeToGym: minutes,
       uniToWork: orNull(minutes), uniToGym: orNull(minutes), workToGym: orNull(minutes),
     }),
     theme: oneOf<Theme>('auto', 'light', 'dark'), lastBackupAt: orNull(number(0)),
-    remindBackupAt: orNull(number(0)), setupDone: yesNo,
-  }),
+    remindBackupAt: orNull(number(0)), setupDone: yesNo, usingSample: yesNo,
+  })),
 });
 
 export type BackupResult =

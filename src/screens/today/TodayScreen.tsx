@@ -1,5 +1,6 @@
 import { useNow } from '../../components/useNow.ts';
 import { useData } from '../../db/dataContext.ts';
+import { freshData } from '../../domain/sampleData.ts';
 import { eventsOn } from '../../domain/events.ts';
 import { summarise } from '../../domain/summary.ts';
 import { formatDate, toWallClock } from '../../domain/time.ts';
@@ -12,7 +13,7 @@ import { Timeline } from './Timeline.tsx';
 import { TopThree } from './TopThree.tsx';
 
 export function TodayScreen() {
-  const { data, saveSettings } = useData();
+  const { data, saveSettings, replaceAll } = useData();
   const now = useNow();
   const { date } = toWallClock(now);
   const events = eventsOn(data, date);
@@ -22,6 +23,12 @@ export function TodayScreen() {
         <time dateTime={date}>{formatDate(date)}</time>
         <h1>{summarise(events, date, now)}</h1>
       </header>
+      {data.settings.usingSample && (
+        <section className="sample between" aria-label="Sample data">
+          <p>This is sample data.</p>
+          <button className="button quiet small" onClick={() => void replaceAll(freshData(data.settings.theme, now))}>Clear it</button>
+        </section>
+      )}
       <MorningReview leftovers={leftoverTasks(data.tasks, date)} tasks={data.tasks} date={date} />
       <NowNextPanel data={data} now={now} />
       <Timeline events={events} date={date} now={now} travel={data.settings.travel} />

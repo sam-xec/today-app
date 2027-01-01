@@ -144,6 +144,8 @@ test('backup: save, wipe, then bring back gives exactly the same data', async ({
   await expect(page.getByText('Everything was deleted.')).toBeVisible();
   expect((await stored(page)).shifts).toHaveLength(0);
 
+  // Wiping goes back to first use, which is also where a new phone starts.
+  await page.getByRole('link', { name: 'Bring back a backup' }).click();
   await page.getByLabel('Backup file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: readFileSync(path) });
   await expect(page.getByText('Shifts 4 added')).toBeVisible();
   await page.getByRole('button', { name: 'Replace' }).click();

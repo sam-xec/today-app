@@ -58,6 +58,11 @@ describe('backup', () => {
     expect(problem(broken(edit))).toBe(`Part of this backup is damaged (${path}).`);
   });
 
+  it('fills in settings that an older backup does not have', () => {
+    const result = readBackup(broken((data: any) => delete data.settings.usingSample));
+    expect(result.ok && result.data).toEqual(full());
+  });
+
   it('leaves out fields it does not know', () => {
     const result = readBackup(broken((data: any) => (data.shifts[0].extra = 'x')));
     expect(result.ok && result.data).toEqual(full());

@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastBackupAt: null,
   remindBackupAt: null,
   setupDone: false,
+  usingSample: false,
 };
 
 /** A starting point. They can be edited or deleted on the Shifts screen. */

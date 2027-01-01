@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 /** Starts the service worker and reports when a new version is waiting. */
 export function useAppUpdate(): (() => void) | null {
@@ -44,4 +44,28 @@ export function useAppUpdate(): (() => void) | null {
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
     waiting.postMessage('today-update-now');
   };
+}
+
+function onConnectionChange(onChange: () => void) {
+  window.addEventListener('online', onChange);
+  window.addEventListener('offline', onChange);
+  return () => {
+    window.removeEventListener('online', onChange);
+    window.removeEventListener('offline', onChange);
+  };
+}
+
+/** One plain sentence about using the app offline. */
+export function useOfflineStatus(): string {
+  const online = useSyncExternalStore(onConnectionChange, () => navigator.onLine);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    let stopped = false;
+    void navigator.serviceWorker?.ready.then(() => !stopped && setSaved(true));
+    return () => {
+      stopped = true;
+    };
+  }, []);
+  if (!online) return 'You’re offline. Everything here still works.';
+  return saved ? 'Ready to use offline.' : 'Not saved for offline use yet. Keep this open for a moment.';
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { Icon, type IconName } from './components/Icon.tsx';
 import { applyTheme } from './components/theme.ts';
 import { ToastProvider } from './components/ToastProvider.tsx';
@@ -9,6 +10,7 @@ import { isDate } from './domain/time.ts';
 import { useAppUpdate } from './offline.ts';
 import { BackupScreen } from './screens/settings/BackupScreen.tsx';
 import { GymPlanScreen } from './screens/settings/GymPlanScreen.tsx';
+import { SetupScreen } from './screens/firstUse/SetupScreen.tsx';
 import { LecturesScreen } from './screens/settings/LecturesScreen.tsx';
 import { SettingsScreen } from './screens/settings/SettingsScreen.tsx';
 import { ShiftsScreen } from './screens/settings/ShiftsScreen.tsx';
@@ -26,6 +28,7 @@ const TABS: { route: string; label: string; icon: IconName }[] = [
 ];
 
 function Screen({ route }: { route: string }) {
+  const { setupDone } = useData().data.settings;
   const [name, date] = route.split('/');
   if (name === 'week') return <WeekScreen date={isDate(date) ? date : null} />;
   if (name === 'day' && isDate(date)) return <DayScreen key={date} date={date} />;
@@ -37,16 +40,20 @@ function Screen({ route }: { route: string }) {
     case 'settings/gym': return <GymPlanScreen />;
     case 'settings/backup': return <BackupScreen />;
     case 'settings/travel': return <TravelScreen />;
-    default: return <TodayScreen />;
+    default: return setupDone ? <TodayScreen /> : <SetupScreen />;
   }
 }
 
 function Shell() {
   const route = useRoute();
-  const { theme } = useData().data.settings;
+  const { theme, setupDone } = useData().data.settings;
   const update = useAppUpdate();
   const section = route.startsWith('day/') ? 'week' : (TABS.find((tab) => route.startsWith(tab.route))?.route ?? 'today');
   useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => {
+    // Ask the browser not to clear saved data when the device is low on space.
+    if (setupDone) navigator.storage?.persist?.().catch(() => undefined);
+  }, [setupDone]);
   return (
     <div className="app">
       {update && (
@@ -55,7 +62,9 @@ function Shell() {
           <button className="button small" onClick={update}>Update</button>
         </div>
       )}
-      <Screen route={route} />
+      <ErrorBoundary key={route}>
+        <Screen route={route} />
+      </ErrorBoundary>
       <nav className="tabs" aria-label="Main">
         {TABS.map((tab) => (
           <a key={tab.route} href={`#/${tab.route}`} aria-current={tab.route === section ? 'page' : undefined}>
@@ -79,7 +88,7 @@ const failed = (
 export function App() {
   return (
     <ToastProvider>
-      <DataProvider loading={<main className="page" aria-busy="true" aria-label="Loading" />} failed={failed}>
+      <DataProvider loading={<main className="page" aria-busy="true"><p className="loading">Opening your day</p></main>} failed={failed}>
         <Shell />
       </DataProvider>
     </ToastProvider>

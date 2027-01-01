@@ -89,6 +89,8 @@ export interface Settings {
   /** When to next suggest a backup. Null until the app is first opened. */
   remindBackupAt: number | null;
   setupDone: boolean;
+  /** True while showing made-up data, so it can be cleared in one tap. */
+  usingSample: boolean;
 }
 
 export interface AppData {

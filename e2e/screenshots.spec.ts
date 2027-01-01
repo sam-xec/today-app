@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { BUSY, NORMAL, REVIEW, WEEK, openAt, seed } from './helpers.ts';
+import { BUSY, NORMAL, NOW, REVIEW, WEEK, openAt, seed } from './helpers.ts';
 
 /*
  * Saves pictures to look at by eye, in screenshots/ (not committed), and on
@@ -14,6 +14,8 @@ interface Screen {
   open?: (page: Page) => Promise<void>;
 }
 const screens: Screen[] = [
+  { name: 'setup', route: 'first' , data: {} },
+  { name: 'sample', route: 'first', data: {}, open: (page) => page.getByRole('button', { name: 'Try with sample data' }).click() },
   { name: 'today', route: 'today', data: NORMAL },
   { name: 'today-busy', route: 'today', data: BUSY },
   { name: 'today-empty', route: 'today', data: {} },
@@ -42,7 +44,13 @@ for (const [size, viewport] of Object.entries(sizes)) {
       test(`${screen.name} ${size} ${colorScheme}`, async ({ page, browserName }) => {
         await page.setViewportSize(viewport);
         await page.emulateMedia({ colorScheme });
-        await openAt(page, screen.route);
+        if (screen.route === 'first') {
+          await page.clock.setFixedTime(NOW);
+          await page.goto('./');
+          await page.getByRole('heading', { level: 1 }).waitFor();
+        } else {
+          await openAt(page, screen.route);
+        }
         if (Object.keys(screen.data).length > 0) await seed(page, screen.data);
         await screen.open?.(page);
         await page.evaluate(() => document.fonts.ready);

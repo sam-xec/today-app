@@ -15,6 +15,7 @@ export function Sheet({ title, onClose, children }: Props) {
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
+    dialog.querySelector('h2')!.focus(); // so its title is read out first
     return () => dialog.close();
   }, []);
 
@@ -33,7 +34,7 @@ export function Sheet({ title, onClose, children }: Props) {
     >
       <div className="sheet-body">
         <header className="sheet-head">
-          <h2 id={titleId}>{title}</h2>
+          <h2 id={titleId} tabIndex={-1}>{title}</h2>
           <button className="icon-button" onClick={onClose} aria-label="Close">
             <Icon name="close" />
           </button>

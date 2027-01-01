@@ -1,7 +1,9 @@
 import { Choice } from '../../components/fields.tsx';
 import { Icon, type IconName } from '../../components/Icon.tsx';
+import { InstallHint } from '../../components/InstallHint.tsx';
 import { useData } from '../../db/dataContext.ts';
 import { formatDate, toWallClock } from '../../domain/time.ts';
+import { useOfflineStatus } from '../../offline.ts';
 import type { Theme } from '../../domain/types.ts';
 
 const THEMES = [
@@ -16,6 +18,7 @@ function count(number: number, one: string, many: string): string {
 
 export function SettingsScreen() {
   const { data, saveSettings } = useData();
+  const offline = useOfflineStatus();
   const travelSet = Object.values(data.settings.travel).some((minutes) => minutes);
   const links: { href: string; icon: IconName; title: string; detail: string }[] = [
     { href: '#/settings/shifts', icon: 'shift', title: 'Shifts', detail: 'Enter a whole week at once' },
@@ -46,6 +49,8 @@ export function SettingsScreen() {
         value={data.settings.theme}
         onChange={(theme) => void saveSettings({ ...data.settings, theme })}
       />
+      <InstallHint />
+      <p className="hint">{offline}</p>
     </main>
   );
 }
