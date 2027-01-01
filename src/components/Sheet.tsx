@@ -10,6 +10,7 @@ interface Props {
 /** A panel that slides up from the bottom. The browser's dialog handles focus and Escape. */
 export function Sheet({ title, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const startedOutside = useRef(false);
   const titleId = useId();
 
   useEffect(() => {
@@ -28,8 +29,12 @@ export function Sheet({ title, onClose, children }: Props) {
         event.preventDefault();
         onClose();
       }}
+      onPointerDown={(event) => {
+        startedOutside.current = event.target === ref.current;
+      }}
       onClick={(event) => {
-        if (event.target === ref.current) onClose(); // a tap outside the panel
+        // Both ends of the tap must be outside, so dragging to select text does not close it.
+        if (event.target === ref.current && startedOutside.current) onClose();
       }}
     >
       <div className="sheet-body">

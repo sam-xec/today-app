@@ -1,3 +1,5 @@
+.app, body { --side: max(var(--gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+
 .page {
   display: grid;
   align-content: start;
@@ -5,7 +7,7 @@
   max-width: 42rem;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top, 0px) + 1.5rem) var(--gutter) calc(var(--bar) + var(--safe-bottom) + 2rem);
+  padding: calc(env(safe-area-inset-top, 0px) + 1.5rem) var(--side) calc(var(--bar) + var(--safe-bottom) + 2rem);
 }
 .page > * { min-width: 0; }
 .page.tasks { grid-template-rows: auto 1fr auto; padding-bottom: calc(var(--bar) + var(--safe-bottom)); }
@@ -34,10 +36,9 @@
 }
 .tabs a[aria-current] { color: var(--accent); }
 
-.toast-area { --above: 0rem; position: fixed; inset: auto 0 calc(var(--bar) + var(--safe-bottom) + var(--above) + 0.75rem); z-index: 4; max-width: 28rem; margin: 0 auto; padding: 0 var(--gutter); }
-/* Sit above controls that are fixed to the bottom, so a message never covers a button. */
-body:has(.docked) .toast-area { --above: 4.5rem; }
-body:has(.preset-bar) .toast-area { --above: 11.5rem; }
+.toast-area { position: fixed; inset: auto 0 calc(var(--bar) + var(--safe-bottom) + 0.75rem); z-index: 4; max-width: 28rem; margin: 0 auto; padding: 0 var(--gutter); pointer-events: none; }
+.toast { pointer-events: auto; }
+body:has(.toast):not(:has([data-bottom-bar])) .page { padding-bottom: calc(var(--bar) + var(--safe-bottom) + 6.5rem); }
 .toast, .update { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .toast {
   min-height: 52px;

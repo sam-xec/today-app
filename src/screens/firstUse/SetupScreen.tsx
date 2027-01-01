@@ -1,14 +1,14 @@
 import { Icon, type IconName } from '../../components/Icon.tsx';
 import { InstallHint } from '../../components/InstallHint.tsx';
 import { useData } from '../../db/dataContext.ts';
-import { sampleData } from '../../domain/sampleData.ts';
+import { isUntouched, sampleData } from '../../domain/sampleData.ts';
 import { toWallClock } from '../../domain/time.ts';
 
 /** First use: a short list, in any order. Every step can be skipped. */
 export function SetupScreen() {
   const { data, saveSettings, replaceAll } = useData();
   const { settings } = data;
-  const started = data.shifts.length + data.lectures.length > 0;
+  const started = !isUntouched(data);
   const steps: { href: string; icon: IconName; title: string; detail: string; done: boolean }[] = [
     { href: '#/settings/shifts', icon: 'shift', title: 'Add this week’s shifts', detail: 'One tap a day', done: data.shifts.length > 0 },
     { href: '#/settings/lectures', icon: 'lecture', title: 'Add your lectures', detail: 'Once, for the whole semester', done: data.lectures.length > 0 },
@@ -42,7 +42,7 @@ export function SetupScreen() {
           {started ? 'Go to Today' : 'Skip for now'}
         </button>
         {!started && <button className="button quiet" onClick={trySample}>Try with sample data</button>}
-        {!started && <a className="text-link" href="#/settings/backup">Bring back a backup</a>}
+        <a className="text-link" href="#/settings/backup">Bring back a backup</a>
       </div>
     </main>
   );

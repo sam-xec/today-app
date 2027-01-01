@@ -16,6 +16,7 @@ export function TasksScreen() {
   const toast = useToast();
   const [title, setTitle] = useState('');
   const [editing, setEditing] = useState<Task | null>(null);
+  const [needsName, setNeedsName] = useState(false);
   const later = laterTasks(data.tasks);
   const room = hasRoom(data.tasks, date);
 
@@ -26,12 +27,13 @@ export function TasksScreen() {
   };
   const toToday = async (task: Task) => {
     if (!room) return toast('Your Top 3 is full. Move one to Later first.');
-    await change('tasks', [placeToday(data.tasks, task, date)]);
+    if (!(await change('tasks', [placeToday(data.tasks, task, date)]))) return;
     toast('Added to your Top 3.', { label: 'Undo', run: () => void change('tasks', [task]) });
   };
-  const remove = async (task: Task) => {
+  const remove = async (id: string) => {
+    const task = data.tasks.find((item) => item.id === id)!; // the saved one, not the edited draft
     setEditing(null);
-    await change('tasks', [], [task.id]);
+    if (!(await change('tasks', [], [id]))) return;
     toast('Task deleted.', { label: 'Undo', run: () => void change('tasks', [task]) });
   };
 
@@ -51,6 +53,7 @@ export function TasksScreen() {
       )}
       <form
         className="quick-add docked"
+        data-bottom-bar
         onSubmit={(event) => {
           event.preventDefault();
           void add();
@@ -70,9 +73,10 @@ export function TasksScreen() {
         <Sheet title="Edit task" onClose={() => setEditing(null)}>
           <form
             className="form"
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
-              if (!editing.title.trim()) return;
+              if (!editing.title.trim()) return setNeedsName(true);
               void change('tasks', [{ ...editing, title: editing.title.trim() }]);
               setEditing(null);
             }}
@@ -90,8 +94,9 @@ export function TasksScreen() {
               value={editing.dueDate ?? ''}
               onChange={(event) => setEditing({ ...editing, dueDate: isDate(event.target.value) ? event.target.value : null })}
             />
+            {needsName && !editing.title.trim() && <p className="problem" role="alert">Add a name for the task.</p>}
             <div className="form-actions">
-              <button type="button" className="button danger" onClick={() => void remove(editing)}>Delete</button>
+              <button type="button" className="button danger" onClick={() => void remove(editing.id)}>Delete</button>
               <button className="button">Save</button>
             </div>
           </form>

@@ -34,7 +34,14 @@ export const MIGRATIONS: Migration[] = [
   },
 ];
 
-export function openTodayDb(name = 'today-db', migrations = MIGRATIONS): Promise<TodayDb> {
+interface Options {
+  name?: string;
+  migrations?: Migration[];
+  /** "updated": a newer version of the app needs the database. "lost": the browser dropped it. */
+  onClosed?: (reason: 'updated' | 'lost') => void;
+}
+
+export function openTodayDb({ name = 'today-db', migrations = MIGRATIONS, onClosed }: Options = {}): Promise<TodayDb> {
   return openDB<TodaySchema>(name, migrations.length, {
     async upgrade(db, oldVersion, _newVersion, tx) {
       for (const migrate of migrations.slice(oldVersion)) await migrate(db, tx);
@@ -42,6 +49,10 @@ export function openTodayDb(name = 'today-db', migrations = MIGRATIONS): Promise
     // Another tab wants to upgrade: let go so it is not stuck waiting.
     blocking(_current, _blocked, event) {
       (event.target as IDBDatabase).close();
+      onClosed?.('updated');
+    },
+    terminated() {
+      onClosed?.('lost');
     },
   });
 }

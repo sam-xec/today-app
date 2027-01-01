@@ -18,8 +18,15 @@ export function plannedType(settings: Settings, date: DateStr): GymType {
   return plan[weekdayOf(date) - 1]!;
 }
 
-/** The session for this day, with a start time always filled in. */
-export function gymOn(data: AppData, date: DateStr): GymDay & { start: TimeStr } {
+export interface GymSession {
+  date: DateStr;
+  type: GymType;
+  start: TimeStr;
+  done: boolean;
+}
+
+/** The session for this day, with everything filled in from the plan. */
+export function gymOn(data: AppData, date: DateStr): GymSession {
   const saved = data.gymDays.find((day) => day.date === date);
   return {
     date,
@@ -40,12 +47,39 @@ export function gymWeek(data: AppData, date: DateStr): { done: number; target: n
 
 /** Moves a session to another day. If that day has a session too, they swap. */
 export function moveGym(data: AppData, from: DateStr, to: DateStr, start: TimeStr): GymDay[] {
-  const source = gymOn(data, from);
-  const target = gymOn(data, to);
   return [
-    { date: from, type: target.type, start: null, done: false },
-    { date: to, type: source.type, start, done: false },
+    { date: from, type: gymOn(data, to).type, start: null, done: false },
+    { date: to, type: gymOn(data, from).type, start, done: false },
   ];
+}
+
+/** Days this session could move to. Swapping the same type changes nothing, so those are left out. */
+export function daysToMoveTo(data: AppData, date: DateStr, today: DateStr): DateStr[] {
+  const { type } = gymOn(data, date);
+  return weekDates(date).filter((day) => {
+    const other = gymOn(data, day);
+    if (day === date || day < today || other.done || other.type === type) return false;
+    // From a day that has passed, a swap would put the other session in the past.
+    return date >= today || other.type === 'rest';
+  });
+}
+
+/**
+ * Keeps saved days to real differences from the plan, so later changes to the
+ * plan still reach every other day.
+ */
+export function tidyGymDays(settings: Settings, days: GymDay[]): { save: GymDay[]; remove: DateStr[] } {
+  const tidy = days.map((day) =>
+    !day.done && day.type === plannedType(settings, day.date) ? { ...day, type: null } : day,
+  );
+  const isPlain = (day: GymDay) => day.type === null && day.start === null && !day.done;
+  return { save: tidy.filter((day) => !isPlain(day)), remove: tidy.filter(isPlain).map((day) => day.date) };
+}
+
+/** Changed days in a week that are not done. They are cleared when Busy week is switched. */
+export function openGymDays(data: AppData, date: DateStr): GymDay[] {
+  const days = weekDates(date);
+  return data.gymDays.filter((day) => days.includes(day.date) && !day.done);
 }
 
 export function setBusyWeek(settings: Settings, date: DateStr, busy: boolean): Settings {

@@ -29,8 +29,7 @@ export function BackupScreen() {
     const settings = afterBackup(data.settings, now);
     const saved = await saveFile(`today-backup-${toWallClock(now).date}.json`, makeBackup({ ...data, settings }, now));
     if (!saved) return;
-    await saveSettings(settings);
-    toast('Backup saved.');
+    if (await saveSettings(settings)) toast('Backup saved.');
   };
   const choose = async (file: File | undefined) => {
     if (!file) return;
@@ -42,8 +41,9 @@ export function BackupScreen() {
     const before = data;
     setIncoming(null);
     setWiping(false);
-    await replaceAll(next);
+    if (!(await replaceAll(next))) return false;
     toast(message, { label: 'Undo', run: () => void replaceAll(before) });
+    return true;
   };
 
   const changes = incoming && compareData(data, incoming.data);
@@ -103,8 +103,9 @@ export function BackupScreen() {
             <button
               className="button danger"
               onClick={() => {
-                void replace(freshData(data.settings.theme, Date.now()), 'Everything was deleted.');
-                location.hash = '#/today';
+                void replace(freshData(data.settings.theme, Date.now()), 'Everything was deleted.').then((done) => {
+                  if (done) location.hash = '#/today';
+                });
               }}
             >
               Delete

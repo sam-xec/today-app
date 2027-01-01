@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Choice, Field } from '../../components/fields.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
-import { classDates, LECTURE_NAMES } from '../../domain/lectures.ts';
+import { classDates, isSemester, LECTURE_NAMES } from '../../domain/lectures.ts';
 import { formatDate, isDate, isTime, mondayOf } from '../../domain/time.ts';
 import type { Lecture, LectureType, Weekday } from '../../domain/types.ts';
 import { WEEKDAYS } from './weekdays.ts';
@@ -23,6 +23,7 @@ function problemWith(lecture: Lecture): string | null {
   if (lecture.end <= lecture.start) return 'The end time needs to be after the start.';
   if (!isDate(lecture.firstDate) || !isDate(lecture.lastDate)) return 'Add the semester dates.';
   if (lecture.lastDate < lecture.firstDate) return 'The semester needs to end after it starts.';
+  if (!isSemester(lecture.firstDate, lecture.lastDate)) return 'A semester can be up to a year. Check the dates.';
   return null;
 }
 
@@ -30,7 +31,7 @@ export function LectureSheet({ lecture, isNew, onSave, onDelete, onClose }: Prop
   const [draft, setDraft] = useState(lecture);
   const [problem, setProblem] = useState<string | null>(null);
   const edit = (values: Partial<Lecture>) => setDraft({ ...draft, ...values });
-  const datesValid = isDate(draft.firstDate) && isDate(draft.lastDate);
+  const datesValid = isDate(draft.firstDate) && isDate(draft.lastDate) && isSemester(draft.firstDate, draft.lastDate);
   const dates = datesValid
     ? classDates(draft).filter((date) => !draft.skippedWeeks.includes(mondayOf(date))).slice(0, 60)
     : [];

@@ -6,7 +6,7 @@ import { useData } from '../../db/dataContext.ts';
 import { clashNotes, findClashes } from '../../domain/clashes.ts';
 import { fixedEventsOn } from '../../domain/events.ts';
 import { copyLastWeek, shiftMinutes, shiftsInWeek } from '../../domain/shifts.ts';
-import { addDays, formatDate, mondayOf, toWallClock, weekDates } from '../../domain/time.ts';
+import { addDays, formatDate, mondayOf, toWallClock, weekDates, weekdayOf } from '../../domain/time.ts';
 import type { DateStr, Preset, Shift } from '../../domain/types.ts';
 import { PresetSheet } from './PresetSheet.tsx';
 import { ShiftSheet } from './ShiftSheet.tsx';
@@ -20,12 +20,13 @@ export function ShiftsScreen() {
   const toast = useToast();
   const today = toWallClock(useNow()).date;
   const [monday, setMonday] = useState(() => mondayOf(today));
-  const [dayIndex, setDayIndex] = useState(0);
+  /** 0 is Monday. 7 means the week is finished and no day is picked. */
+  const [dayIndex, setDayIndex] = useState(() => weekdayOf(today) - 1);
   const [editing, setEditing] = useState<Shift | null>(null);
   const [showPresets, setShowPresets] = useState(false);
 
   const days = weekDates(monday);
-  const selected = days[dayIndex]!;
+  const selected = days[dayIndex];
   const week = shiftsInWeek(data.shifts, monday);
   const hours = shiftMinutes(week) / 60;
   const thisWeek = mondayOf(today);
@@ -33,20 +34,27 @@ export function ShiftsScreen() {
 
   const goTo = (date: DateStr) => {
     setMonday(date);
-    setDayIndex(0);
+    setDayIndex(date === mondayOf(today) ? weekdayOf(today) - 1 : 0);
   };
   const setDay = async (preset: Preset | null) => {
-    const old = week.filter((shift) => shift.date === selected).map((shift) => shift.id);
+    if (!selected) return;
+    const old = week.filter((shift) => shift.date === selected);
     const added = preset
       ? [{ id: crypto.randomUUID(), date: selected, start: preset.start, end: preset.end, presetId: preset.id, note: '' }]
       : [];
-    setDayIndex(Math.min(6, dayIndex + 1));
-    await change('shifts', added, old);
+    setDayIndex(dayIndex + 1);
+    const saved = await change('shifts', added, old.map((shift) => shift.id));
+    if (saved && old.length > 0) {
+      toast(`${formatDate(selected, { weekday: 'long' })} ${preset ? 'changed' : 'cleared'}.`, {
+        label: 'Undo',
+        run: () => void change('shifts', old, added.map((shift) => shift.id)),
+      });
+    }
   };
   const copyWeek = async () => {
     const copies = copyLastWeek(data.shifts, monday, () => crypto.randomUUID());
     if (copies.length === 0) return toast('There are no shifts in the week before.');
-    await change('shifts', copies, week.map((shift) => shift.id));
+    if (!(await change('shifts', copies, week.map((shift) => shift.id)))) return;
     toast(`Copied ${copies.length} ${copies.length === 1 ? 'shift' : 'shifts'}.`, {
       label: 'Undo',
       run: () => void change('shifts', week, copies.map((shift) => shift.id)),
@@ -54,7 +62,7 @@ export function ShiftsScreen() {
   };
   const remove = async (shift: Shift) => {
     setEditing(null);
-    await change('shifts', [], [shift.id]);
+    if (!(await change('shifts', [], [shift.id]))) return;
     toast('Shift deleted.', { label: 'Undo', run: () => void change('shifts', [shift]) });
   };
 
@@ -81,7 +89,7 @@ export function ShiftsScreen() {
           );
           return (
             <li key={date} className={index === dayIndex ? 'selected' : undefined}>
-              <button className="day-pick" aria-pressed={index === dayIndex} aria-label={formatDate(date)} onClick={() => setDayIndex(index)}>
+              <button className="day-pick" aria-pressed={index === dayIndex} onClick={() => setDayIndex(index)}>
                 <strong>{formatDate(date, { weekday: 'short' })}</strong> {formatDate(date, { day: 'numeric' })}
                 {shifts.length === 0 && <span>Off</span>}
               </button>
@@ -101,24 +109,25 @@ export function ShiftsScreen() {
         <p>{hours === 0 ? 'No hours yet' : `${Number(hours.toFixed(2))} hours`}</p>
         <button className="button quiet" onClick={() => void copyWeek()}>Copy last week</button>
       </div>
-      <section className="preset-bar" aria-label={`Shift for ${formatDate(selected)}`}>
+      <section className="preset-bar" aria-label="Set shift" data-bottom-bar>
         <div className="between">
-          <h2>{formatDate(selected, { weekday: 'long' })}</h2>
+          <h2 aria-live="polite">{selected ? formatDate(selected, { weekday: 'long' }) : 'Pick a day to change it'}</h2>
           <button className="text-button" onClick={() => setShowPresets(true)}>Edit presets</button>
         </div>
         <div className="preset-buttons">
           {data.presets.toSorted((a, b) => a.start.localeCompare(b.start)).map((preset) => (
-            <button key={preset.id} className="button" onClick={() => void setDay(preset)}>
+            <button key={preset.id} className="button" disabled={!selected} onClick={() => void setDay(preset)}>
               {preset.name}<small>{preset.start} to {preset.end}</small>
             </button>
           ))}
           <button
             className="button quiet"
-            onClick={() => setEditing({ id: crypto.randomUUID(), date: selected, start: '12:00', end: '18:00', presetId: null, note: '' })}
+            disabled={!selected}
+            onClick={() => selected && setEditing({ id: crypto.randomUUID(), date: selected, start: '12:00', end: '18:00', presetId: null, note: '' })}
           >
             Custom
           </button>
-          <button className="button quiet" onClick={() => void setDay(null)}>Off</button>
+          <button className="button quiet" disabled={!selected} onClick={() => void setDay(null)}>Off</button>
         </div>
       </section>
       {editing && (

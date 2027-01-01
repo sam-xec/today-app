@@ -85,10 +85,18 @@ const failed = (
   </main>
 );
 
+const updated = (
+  <main className="page">
+    <header className="page-head"><h1>Today was updated in another tab</h1></header>
+    <p className="lead">Reload to carry on here. Everything you saved is kept.</p>
+    <button className="button" onClick={() => location.reload()}>Reload</button>
+  </main>
+);
+
 export function App() {
   return (
     <ToastProvider>
-      <DataProvider loading={<main className="page" aria-busy="true"><p className="loading">Opening your day</p></main>} failed={failed}>
+      <DataProvider loading={<main className="page" aria-busy="true"><p className="loading">Opening your day</p></main>} failed={failed} updated={updated}>
         <Shell />
       </DataProvider>
     </ToastProvider>

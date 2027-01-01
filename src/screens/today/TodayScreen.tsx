@@ -1,6 +1,7 @@
+import { useToast } from '../../components/toastContext.ts';
 import { useNow } from '../../components/useNow.ts';
 import { useData } from '../../db/dataContext.ts';
-import { freshData } from '../../domain/sampleData.ts';
+import { clearSample } from '../../domain/sampleData.ts';
 import { eventsOn } from '../../domain/events.ts';
 import { summarise } from '../../domain/summary.ts';
 import { formatDate, toWallClock } from '../../domain/time.ts';
@@ -14,9 +15,15 @@ import { TopThree } from './TopThree.tsx';
 
 export function TodayScreen() {
   const { data, saveSettings, replaceAll } = useData();
+  const toast = useToast();
   const now = useNow();
   const { date } = toWallClock(now);
   const events = eventsOn(data, date);
+  const clear = async () => {
+    const before = data;
+    if (!(await replaceAll(clearSample(before, Date.now())))) return;
+    toast('Sample data cleared.', { label: 'Undo', run: () => void replaceAll(before) });
+  };
   return (
     <main className="page today">
       <header className="today-head">
@@ -26,7 +33,7 @@ export function TodayScreen() {
       {data.settings.usingSample && (
         <section className="sample between" aria-label="Sample data">
           <p>This is sample data.</p>
-          <button className="button quiet small" onClick={() => void replaceAll(freshData(data.settings.theme, now))}>Clear it</button>
+          <button className="button quiet small" onClick={() => void clear()}>Clear it</button>
         </section>
       )}
       <MorningReview leftovers={leftoverTasks(data.tasks, date)} tasks={data.tasks} date={date} />
@@ -36,7 +43,7 @@ export function TodayScreen() {
       <GymCard date={date} now={now} />
       {shouldRemind(data, now) && (
         <section className="reminder" aria-label="Backup reminder">
-          <p>It’s been a while since your last backup.</p>
+          <p>{data.settings.lastBackupAt ? 'It’s been a while since your last backup.' : 'Your data isn’t backed up yet.'}</p>
           <div className="empty-actions">
             <a className="button quiet" href="#/settings/backup">Back up</a>
             <button className="text-button" onClick={() => void saveSettings(snoozeReminder(data.settings, now))}>Not now</button>

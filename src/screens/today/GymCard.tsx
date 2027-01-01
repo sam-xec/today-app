@@ -3,7 +3,7 @@ import { Icon } from '../../components/Icon.tsx';
 import { useToast } from '../../components/toastContext.ts';
 import { useData } from '../../db/dataContext.ts';
 import { gymEvent } from '../../domain/events.ts';
-import { GYM_NAMES, gymOn, moveGym } from '../../domain/gym.ts';
+import { GYM_NAMES, gymOn, moveGym, tidyGymDays } from '../../domain/gym.ts';
 import { suggestGym } from '../../domain/gymFit.ts';
 import { formatDate } from '../../domain/time.ts';
 import type { DateStr, GymDay, TimeStr } from '../../domain/types.ts';
@@ -16,24 +16,26 @@ export function GymCard({ date, now }: { date: DateStr; now: number }) {
   const toast = useToast();
   const [moving, setMoving] = useState(false);
   const gym = gymOn(data, date);
+  const savedStart = data.gymDays.find((day) => day.date === date)?.start ?? null;
   const suggestion = suggestGym(data, date, now);
 
   /** Saves new gym days, with an undo that puts back exactly what was there. */
-  const save = (days: GymDay[], message?: string) => {
+  const save = async (days: GymDay[], message?: string) => {
     const dates = days.map((day) => day.date);
     const before = data.gymDays.filter((day) => dates.includes(day.date));
-    void change('gymDays', days);
-    if (message) {
+    const tidy = tidyGymDays(data.settings, days);
+    const saved = await change('gymDays', tidy.save, tidy.remove);
+    if (saved && message) {
       toast(message, { label: 'Undo', run: () => void change('gymDays', before, dates) });
     }
   };
   const setTime = (start: TimeStr) => {
     setMoving(false);
-    save([{ ...gym, start }], `Gym is now at ${start}.`);
+    void save([{ ...gym, start }], `Gym is now at ${start}.`);
   };
   const moveTo = (to: DateStr, start: TimeStr) => {
     setMoving(false);
-    save(moveGym(data, date, to, start), `Moved to ${formatDate(to, { weekday: 'long' })} at ${start}.`);
+    void save(moveGym(data, date, to, start), `Moved to ${formatDate(to, { weekday: 'long' })} at ${start}.`);
   };
 
   const link = (
@@ -81,10 +83,10 @@ export function GymCard({ date, now }: { date: DateStr; now: number }) {
       )}
       <div className="gym-actions">
         {gym.done ? (
-          <button className="button quiet" onClick={() => save([{ ...gym, done: false }])}>Not done yet</button>
+          <button className="button quiet" onClick={() => void save([{ ...gym, start: savedStart, done: false }])}>Not done yet</button>
         ) : (
           <>
-            <button className="button" onClick={() => save([{ ...gym, done: true }])}><Icon name="check" size={20} /> Done</button>
+            <button className="button" onClick={() => void save([{ ...gym, start: savedStart, done: true }])}><Icon name="check" size={20} /> Done</button>
             <button className="button quiet" onClick={() => setMoving(true)}>Move</button>
           </>
         )}

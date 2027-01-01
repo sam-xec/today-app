@@ -19,20 +19,20 @@ function example(): AppData {
 
 describe('storage', () => {
   it('gives empty lists and default settings on first use', async () => {
-    const db = await openTodayDb('today-test-empty');
+    const db = await openTodayDb({ name: 'today-test-empty' });
     expect(await loadAll(db)).toEqual(emptyData());
     db.close();
   });
 
   it('gives back exactly what was saved', async () => {
-    const db = await openTodayDb('today-test-save');
+    const db = await openTodayDb({ name: 'today-test-save' });
     await replaceAll(db, example());
     expect(await loadAll(db)).toEqual(example());
     db.close();
   });
 
   it('keeps the old data if a replace fails half way', async () => {
-    const db = await openTodayDb('today-test-fail');
+    const db = await openTodayDb({ name: 'today-test-fail' });
     await replaceAll(db, example());
     const broken = emptyData();
     broken.gymDays.push({ type: 'upper' } as never); // no date, so it has no key
@@ -42,7 +42,7 @@ describe('storage', () => {
   });
 
   it('shows the same result on screen as it saves', async () => {
-    const db = await openTodayDb('today-test-change');
+    const db = await openTodayDb({ name: 'today-test-change' });
     await replaceAll(db, example());
     const edited = { ...example().tasks[0]!, title: 'Changed' };
     const added = { ...edited, id: 't2' };
@@ -54,7 +54,7 @@ describe('storage', () => {
   });
 
   it('keeps all data when the app updates to a newer database version', async () => {
-    const before = await openTodayDb('today-test-upgrade');
+    const before = await openTodayDb({ name: 'today-test-upgrade' });
     await replaceAll(before, example());
     before.close();
 
@@ -66,7 +66,7 @@ describe('storage', () => {
       }),
       () => void ran.push(MIGRATIONS.length + 1),
     ];
-    const after = await openTodayDb('today-test-upgrade', next);
+    const after = await openTodayDb({ name: 'today-test-upgrade', migrations: next });
     expect(after.version).toBe(MIGRATIONS.length + 1);
     expect(ran).toEqual([MIGRATIONS.length + 1]);
     expect(await loadAll(after)).toEqual(example());

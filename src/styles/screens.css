@@ -58,6 +58,7 @@
 .preset-bar { position: sticky; bottom: calc(var(--bar) + var(--safe-bottom)); display: grid; gap: 0.25rem; margin: auto calc(-1 * var(--gutter)) 0; padding: 0.5rem var(--gutter) 1rem; border-top: 1px solid var(--line); background: var(--paper); }
 .preset-buttons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; }
 .preset-buttons .button { grid-column: span 2; flex-direction: column; gap: 0; padding: 0.375rem 0.25rem; line-height: 1.25; }
+.preset-buttons .button { min-width: 0; overflow-wrap: anywhere; }
 .preset-buttons .button small { font-size: 0.8125rem; }
 .preset-buttons .quiet { grid-column: span 3; }
 .preset-edit { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 0.5rem; align-items: end; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }

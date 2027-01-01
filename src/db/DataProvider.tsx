@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '../components/toastContext.ts';
 import { startReminder } from '../domain/backup.ts';
 import type { AppData } from '../domain/types.ts';
@@ -11,7 +11,10 @@ const CHANNEL = 'today-changes';
 interface Props {
   children: ReactNode;
   loading: ReactNode;
+  /** Shown if saved data cannot be opened. */
   failed: ReactNode;
+  /** Shown if a newer version of the app, in another tab, has taken over the data. */
+  updated: ReactNode;
 }
 
 /**
@@ -19,70 +22,81 @@ interface Props {
  * and is saved straight after. If saving fails, the saved data is loaded again
  * so the screen never shows something that was not kept.
  */
-export function DataProvider({ children, loading, failed }: Props) {
-  const [db, setDb] = useState<TodayDb | null>(null);
+export function DataProvider({ children, loading, failed, updated }: Props) {
   const [data, setData] = useState<AppData | null>(null);
-  const [error, setError] = useState(false);
+  const [problem, setProblem] = useState<'failed' | 'updated' | null>(null);
+  const db = useRef<TodayDb | null>(null);
+  const latest = useRef<AppData | null>(null);
   const toast = useToast();
 
-  useEffect(() => {
-    let opened: TodayDb | undefined;
-    let closed = false;
-    const channel = new BroadcastChannel(CHANNEL);
+  const actions = useMemo(() => {
+    const show = (next: AppData) => {
+      latest.current = next;
+      setData(next);
+    };
     const reload = async () => {
-      if (opened) setData(await loadAll(opened));
+      if (db.current) show(await loadAll(db.current));
     };
-    const start = async () => {
-      opened = await openTodayDb();
-      if (closed) return opened.close();
-      const { settings } = await loadAll(opened);
-      if (settings.remindBackupAt === null) await saveSettings(opened, startReminder(settings, Date.now()));
-      await reload();
-      setDb(opened);
-    };
-    start().catch((reason: unknown) => {
-      console.error('Could not open saved data', reason);
-      setError(true);
-    });
-    channel.onmessage = () => void reload();
-    return () => {
-      closed = true;
-      channel.close();
-      opened?.close();
-    };
-  }, []);
-
-  const actions = useMemo<DataActions | null>(() => {
-    if (!db) return null;
-    const finish = async (saving: Promise<void>) => {
+    /** Shows `next`, then saves it. Gives true only if it was really saved. */
+    const save = async (next: AppData, write: (open: TodayDb) => Promise<void>) => {
+      show(next);
       try {
-        await saving;
-        const channel = new BroadcastChannel(CHANNEL);
-        channel.postMessage('changed');
-        channel.close();
+        await write(db.current!);
       } catch (reason) {
         console.error('Could not save', reason);
         toast('That could not be saved. Your device may be out of space.');
-        setData(await loadAll(db));
+        await reload().catch(() => setProblem('failed'));
+        return false;
       }
+      const channel = new BroadcastChannel(CHANNEL);
+      channel.postMessage('changed');
+      channel.close();
+      return true;
     };
-    return {
-      change: (name, save, removeKeys) => {
-        setData((current) => current && withChange(current, name, save, removeKeys));
-        return finish(change(db, name, save, removeKeys));
-      },
-      saveSettings: (settings) => {
-        setData((current) => current && { ...current, settings });
-        return finish(saveSettings(db, settings));
-      },
-      replaceAll: (next) => {
-        setData(next);
-        return finish(replaceAll(db, next));
-      },
+    const forScreens: DataActions = {
+      change: (name, items, removeKeys) =>
+        save(withChange(latest.current!, name, items, removeKeys), (open) => change(open, name, items, removeKeys)),
+      saveSettings: (settings) =>
+        save({ ...latest.current!, settings }, (open) => saveSettings(open, settings)),
+      replaceAll: (next) => save(next, (open) => replaceAll(open, next)),
+      latest: () => latest.current!,
     };
-  }, [db, toast]);
+    return { reload, forScreens };
+  }, [toast]);
 
-  if (error) return failed;
-  if (!data || !actions) return loading;
-  return <DataContext value={{ data, ...actions }}>{children}</DataContext>;
+  useEffect(() => {
+    let stopped = false;
+    const fail = (reason: unknown) => {
+      console.error('Could not open saved data', reason);
+      if (!stopped) setProblem('failed');
+    };
+    const open = async () => {
+      const opened = await openTodayDb({
+        onClosed: (reason) => {
+          if (stopped) return;
+          // Phones can drop the connection while the app is in the background, so open it again.
+          if (reason === 'lost') open().catch(fail);
+          else setProblem('updated');
+        },
+      });
+      if (stopped) return opened.close();
+      db.current = opened;
+      const { settings } = await loadAll(opened);
+      if (settings.remindBackupAt === null) await saveSettings(opened, startReminder(settings, Date.now()));
+      await actions.reload();
+    };
+    open().catch(fail);
+    const channel = new BroadcastChannel(CHANNEL);
+    channel.onmessage = () => void actions.reload().catch(fail);
+    return () => {
+      stopped = true;
+      channel.close();
+      db.current?.close();
+      db.current = null;
+    };
+  }, [actions]);
+
+  if (problem) return problem === 'failed' ? failed : updated;
+  if (!data) return loading;
+  return <DataContext value={{ data, ...actions.forScreens }}>{children}</DataContext>;
 }

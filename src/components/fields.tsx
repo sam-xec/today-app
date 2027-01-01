@@ -11,6 +11,41 @@ export function Field({ label, hint, ...input }: { label: string; hint?: string 
   );
 }
 
+interface NumberProps {
+  label: string;
+  value: number | null;
+  min: number;
+  max: number;
+  placeholder?: string;
+  /** Gets null when the field is emptied. */
+  onSave: (value: number | null) => void;
+}
+
+/** Saves each valid number as it is typed, so nothing is lost by leaving early. */
+export function NumberField({ label, value, min, max, placeholder, onSave }: NumberProps) {
+  return (
+    <Field
+      label={label}
+      type="number"
+      inputMode="numeric"
+      min={min}
+      max={max}
+      placeholder={placeholder}
+      defaultValue={value ?? ''}
+      onChange={(event) => {
+        const typed = event.target.value;
+        const number = Math.round(Number(typed));
+        if (typed === '') onSave(null);
+        else if (number >= min && number <= max) onSave(number);
+      }}
+      onBlur={(event) => {
+        // Put back the saved number if what was typed is out of range.
+        event.target.value = value === null ? '' : String(value);
+      }}
+    />
+  );
+}
+
 export function SelectField({ label, children, ...select }: { label: string; children: ReactNode } & ComponentProps<'select'>) {
   const id = useId();
   return (

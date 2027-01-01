@@ -93,9 +93,23 @@ describe('travel and free gaps', () => {
     expect(tripBetween(travel, 'uni', 'uni').minutes).toBe(0);
   });
 
-  it('takes travel off each gap', () => {
+  it('takes travel off each gap, including a trip home when there is time for one', () => {
     const events = eventsOn(withData({ lectures: [lecture()], shifts: [shift()] }), MONDAY);
-    expect(clock(freeGaps(events, MONDAY, travel))).toEqual(['08:00-09:20', '11:00-16:20']);
+    expect(clock(freeGaps(events, MONDAY, travel))).toEqual(['08:00-09:20', '11:40-16:50']);
+  });
+
+  it('starts the morning from home after a night shift, as the countdown does', () => {
+    const trips = { ...travel, homeToUni: 35, uniToWork: 90 };
+    const data = withData({ lectures: [lecture()], shifts: [shift({ date: '2027-01-31' })] });
+    expect(clock(freeGaps(eventsOn(data, MONDAY), MONDAY, trips))[0]).toBe('08:00-09:25');
+  });
+
+  it('gives back the time of a gym session done early', () => {
+    const data = emptyData();
+    data.gymDays = [{ date: MONDAY, type: 'upper', start: '15:00', done: true }];
+    expect(clock(freeGaps(eventsOn(data, MONDAY), MONDAY, travel))).toEqual([]);
+    data.shifts = [shift()];
+    expect(clock(freeGaps(eventsOn(data, MONDAY), MONDAY, travel))).toEqual(['08:00-16:50']);
   });
 
   it('copes with overlapping events that end out of order', () => {

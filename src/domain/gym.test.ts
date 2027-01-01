@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clashNotes, findClashes } from './clashes.ts';
 import { emptyData } from './defaults.ts';
 import { eventsOn } from './events.ts';
-import { gymOn, gymWeek, moveGym, setBusyWeek } from './gym.ts';
+import { daysToMoveTo, gymOn, gymWeek, moveGym, setBusyWeek, tidyGymDays } from './gym.ts';
 import { bestGymTime, suggestGym } from './gymFit.ts';
 import { nowAndNext } from './nowNext.ts';
 import { summarise } from './summary.ts';
@@ -43,6 +43,23 @@ describe('gym plan', () => {
     expect(gymOn(moved, WEDNESDAY).start).toBe('10:00');
     const swapped = apply(emptyData(), moveGym(emptyData(), MONDAY, '2027-02-02', '18:00'));
     expect([gymOn(swapped, MONDAY).type, gymOn(swapped, '2027-02-02').type]).toEqual(['lower', 'upper']);
+  });
+
+  it('only keeps real differences, so plan changes still reach other days', () => {
+    const { settings } = emptyData();
+    const day = (changes: object) => ({ date: MONDAY, type: 'upper' as const, start: null, done: false, ...changes });
+    expect(tidyGymDays(settings, [day({})])).toEqual({ save: [], remove: [MONDAY] });
+    expect(tidyGymDays(settings, [day({ start: '15:45' })]).save).toEqual([day({ type: null, start: '15:45' })]);
+    expect(tidyGymDays(settings, [day({ done: true })]).save).toEqual([day({ done: true })]);
+    const busy = apply({ ...emptyData(), settings: setBusyWeek(settings, MONDAY, true) },
+      [{ date: '2027-02-02', type: null, start: '15:45', done: false }]);
+    expect(gymOn(busy, '2027-02-02').type).toBe('rest');
+  });
+
+  it('only offers days where moving changes something', () => {
+    // Monday is upper, Tuesday lower, Thursday upper, Friday lower.
+    expect(daysToMoveTo(emptyData(), MONDAY, MONDAY)).toEqual(['2027-02-02', WEDNESDAY, '2027-02-05', '2027-02-06', '2027-02-07']);
+    expect(daysToMoveTo(emptyData(), MONDAY, WEDNESDAY)).toEqual([WEDNESDAY, '2027-02-06', '2027-02-07']);
   });
 
   it('is in the summary, and a finished session is no longer next', () => {

@@ -52,6 +52,8 @@ describe('backup', () => {
     ['lectures[0].weekday', (data: any) => (data.lectures[0].weekday = 8)],
     ['tasks', (data: any) => data.tasks.push(data.tasks[0])],
     ['gymDays', (data: any) => delete data.gymDays],
+    ['lectures[0]', (data: any) => (data.lectures[0].firstDate = '0202-01-25')],
+    ['lectures[0]', (data: any) => (data.lectures[0].end = '08:00')],
     ['settings.gymPlan', (data: any) => data.settings.gymPlan.pop()],
     ['settings.travel.homeToUni', (data: any) => (data.settings.travel.homeToUni = -5)],
   ])('names the damaged part: %s', (path, edit) => {

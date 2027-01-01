@@ -1,4 +1,4 @@
-import { Field } from '../../components/fields.tsx';
+import { NumberField } from '../../components/fields.tsx';
 import { useData } from '../../db/dataContext.ts';
 import type { Travel } from '../../domain/types.ts';
 import { SubHead } from './SubHead.tsx';
@@ -10,24 +10,22 @@ export function TravelScreen() {
   const { data, saveSettings } = useData();
   const { travel } = data.settings;
 
-  const save = (key: keyof Travel, text: string) => {
-    const empty = key.startsWith('homeTo') ? 0 : null;
-    const minutes = text === '' ? empty : Math.min(300, Math.max(0, Math.round(Number(text))));
-    void saveSettings({ ...data.settings, travel: { ...travel, [key]: minutes } });
+  const minutesField = (key: keyof Travel, label: string) => {
+    const fromHome = key.startsWith('homeTo');
+    return (
+      <NumberField
+        key={key}
+        label={label}
+        min={0}
+        max={300}
+        placeholder={fromHome ? '0' : 'Not set'}
+        value={fromHome ? travel[key] || null : travel[key]}
+        onSave={(minutes) =>
+          void saveSettings({ ...data.settings, travel: { ...travel, [key]: minutes ?? (fromHome ? 0 : null) } })
+        }
+      />
+    );
   };
-  const minutesField = (key: keyof Travel, label: string) => (
-    <Field
-      key={key}
-      label={label}
-      type="number"
-      inputMode="numeric"
-      min={0}
-      max={300}
-      placeholder={key.startsWith('homeTo') ? '0' : 'Not set'}
-      defaultValue={travel[key] || ''}
-      onBlur={(event) => save(key, event.target.value)}
-    />
-  );
 
   return (
     <main className="page">

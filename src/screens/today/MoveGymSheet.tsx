@@ -3,9 +3,9 @@ import { Field } from '../../components/fields.tsx';
 import { Icon } from '../../components/Icon.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
 import { useData } from '../../db/dataContext.ts';
-import { GYM_NAMES, gymOn } from '../../domain/gym.ts';
+import { daysToMoveTo, GYM_NAMES, gymOn } from '../../domain/gym.ts';
 import { bestGymTime } from '../../domain/gymFit.ts';
-import { formatDate, isTime, toWallClock, weekDates } from '../../domain/time.ts';
+import { formatDate, isTime, toWallClock } from '../../domain/time.ts';
 import type { DateStr, TimeStr } from '../../domain/types.ts';
 
 interface Props {
@@ -20,9 +20,7 @@ export function MoveGymSheet({ date, now, onTime, onDay, onClose }: Props) {
   const { data } = useData();
   const [start, setStart] = useState(gymOn(data, date).start);
   const today = toWallClock(now).date;
-  const days = weekDates(date)
-    .filter((day) => day !== date && day >= today && !gymOn(data, day).done)
-    .map((day) => ({ day, type: gymOn(data, day).type, time: bestGymTime(data, day, now) }));
+  const days = daysToMoveTo(data, date, today).map((day) => ({ day, type: gymOn(data, day).type, time: bestGymTime(data, day, now) }));
 
   return (
     <Sheet title="Move gym" onClose={onClose}>

@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Icon } from '../../components/Icon.tsx';
 import { useToast } from '../../components/toastContext.ts';
 import { useData } from '../../db/dataContext.ts';
-import { moveToLater, newTask, placeToday, toggleDone, TOP_LIMIT, topTasks } from '../../domain/tasks.ts';
+import { hasRoom, moveToLater, newTask, placeToday, toggleDone, TOP_LIMIT, topTasks } from '../../domain/tasks.ts';
 import type { DateStr, Task } from '../../domain/types.ts';
 
 export function TopThree({ tasks, date }: { tasks: Task[]; date: DateStr }) {
-  const { change } = useData();
+  const { change, latest } = useData();
   const toast = useToast();
   const [title, setTitle] = useState('');
   const top = topTasks(tasks, date);
@@ -16,13 +16,18 @@ export function TopThree({ tasks, date }: { tasks: Task[]; date: DateStr }) {
     if (!title.trim()) return;
     const task = placeToday(tasks, newTask(crypto.randomUUID(), title), date);
     setTitle('');
-    await change('tasks', [task]);
-    if (task.status === 'later') toast('Your Top 3 is full, so it went to Later.');
+    const saved = await change('tasks', [task]);
+    if (saved && task.status === 'later') toast('Your Top 3 is full, so it went to Later.');
   };
 
   const sendToLater = async (task: Task) => {
-    await change('tasks', [moveToLater(tasks, task)]);
-    toast('Moved to Later.', { label: 'Undo', run: () => void change('tasks', [task]) });
+    if (!(await change('tasks', [moveToLater(tasks, task)]))) return;
+    const undo = () => {
+      // The slot may have been filled since.
+      if (hasRoom(latest().tasks, date)) void change('tasks', [task]);
+      else toast('Your Top 3 is full, so it stays in Later.');
+    };
+    toast('Moved to Later.', { label: 'Undo', run: undo });
   };
 
   return (

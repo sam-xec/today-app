@@ -106,7 +106,7 @@ test('shows what is next, when to leave and free time', async ({ page }) => {
   const panel = page.getByRole('region', { name: 'Next' });
   await expect(panel).toContainText('Example Databases');
   await expect(panel).toContainText('40 min');
-  await expect(page.locator('.gap')).toHaveText(['Free 11:00 to 12:00', 'Free 14:00 to 16:20']);
+  await expect(page.locator('.gap')).toHaveText(['Free 11:00 to 12:00', 'Free 14:40 to 16:50']);
 });
 
 test('the chosen theme is kept', async ({ page }) => {

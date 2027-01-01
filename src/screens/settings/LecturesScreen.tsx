@@ -31,7 +31,7 @@ export function LecturesScreen() {
   };
   const remove = async (lecture: Lecture) => {
     setEditing(null);
-    await change('lectures', [], [lecture.id]);
+    if (!(await change('lectures', [], [lecture.id]))) return;
     toast('Class deleted.', { label: 'Undo', run: () => void change('lectures', [lecture]) });
   };
 
@@ -93,7 +93,7 @@ export function LecturesScreen() {
           lecture={editing}
           isNew={!lectures.some((lecture) => lecture.id === editing.id)}
           onClose={() => setEditing(null)}
-          onDelete={() => void remove(editing)}
+          onDelete={() => void remove(lectures.find((lecture) => lecture.id === editing.id)!)}
           onSave={(lecture) => {
             setEditing(null);
             void change('lectures', [lecture]);

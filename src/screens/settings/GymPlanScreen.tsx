@@ -1,4 +1,4 @@
-import { Field, SelectField } from '../../components/fields.tsx';
+import { Field, NumberField, SelectField } from '../../components/fields.tsx';
 import { useData } from '../../db/dataContext.ts';
 import { GYM_NAMES } from '../../domain/gym.ts';
 import { isTime } from '../../domain/time.ts';
@@ -39,18 +39,12 @@ export function GymPlanScreen() {
           value={settings.gymStart}
           onChange={(event) => isTime(event.target.value) && void saveSettings({ ...settings, gymStart: event.target.value })}
         />
-        <Field
+        <NumberField
           label="Minutes"
-          type="number"
-          inputMode="numeric"
           min={15}
           max={240}
-          defaultValue={settings.gymMinutes}
-          onBlur={(event) => {
-            const minutes = Math.min(240, Math.max(15, Math.round(Number(event.target.value)) || settings.gymMinutes));
-            event.target.value = String(minutes);
-            void saveSettings({ ...settings, gymMinutes: minutes });
-          }}
+          value={settings.gymMinutes}
+          onSave={(minutes) => minutes !== null && void saveSettings({ ...settings, gymMinutes: minutes })}
         />
       </div>
       <section className="plan-list" aria-label="Normal week">

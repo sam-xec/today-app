@@ -58,7 +58,8 @@ export interface Task {
 /** Saved only when a day differs from the weekly plan, or is done. */
 export interface GymDay {
   date: DateStr;
-  type: GymType;
+  /** Null means whatever the weekly plan says. Set when the session was moved or done. */
+  type: GymType | null;
   start: TimeStr | null;
   done: boolean;
 }

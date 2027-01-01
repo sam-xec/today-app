@@ -1,10 +1,11 @@
 import { Switch } from '../../components/fields.tsx';
 import { Icon } from '../../components/Icon.tsx';
+import { useToast } from '../../components/toastContext.ts';
 import { useNow } from '../../components/useNow.ts';
 import { useData } from '../../db/dataContext.ts';
 import { findClashes } from '../../domain/clashes.ts';
 import { eventsOn } from '../../domain/events.ts';
-import { GYM_NAMES, gymOn, gymWeek, isBusyWeek, setBusyWeek } from '../../domain/gym.ts';
+import { GYM_NAMES, gymOn, gymWeek, isBusyWeek, openGymDays, setBusyWeek } from '../../domain/gym.ts';
 import { shiftMinutes, shiftsInWeek } from '../../domain/shifts.ts';
 import { addDays, formatDate, mondayOf, toWallClock, weekDates } from '../../domain/time.ts';
 import type { AppData, DateStr } from '../../domain/types.ts';
@@ -59,7 +60,8 @@ function DayRow({ data, date, today }: { data: AppData; date: DateStr; today: Da
 }
 
 export function WeekScreen({ date }: { date: DateStr | null }) {
-  const { data, saveSettings } = useData();
+  const { data, change, saveSettings, latest } = useData();
+  const toast = useToast();
   const today = toWallClock(useNow()).date;
   const monday = mondayOf(date ?? today);
   const thisWeek = mondayOf(today);
@@ -67,6 +69,18 @@ export function WeekScreen({ date }: { date: DateStr | null }) {
   const shifts = shiftsInWeek(data.shifts, monday);
   const gym = gymWeek(data, monday);
   const busySessions = data.settings.busyPlan.filter((type) => type !== 'rest').length;
+  /** Starts the week's plan afresh, so moved sessions do not add to the number. Done ones stay. */
+  const switchBusy = async (on: boolean) => {
+    const moved = openGymDays(data, monday);
+    const before = data.settings;
+    const saved = await saveSettings(setBusyWeek(before, monday, on));
+    if (!saved || moved.length === 0) return;
+    if (!(await change('gymDays', [], moved.map((day) => day.date)))) return;
+    toast('Gym changes this week were reset.', {
+      label: 'Undo',
+      run: () => void saveSettings(setBusyWeek(latest().settings, monday, !on)).then(() => change('gymDays', moved)),
+    });
+  };
   const title = monday === thisWeek ? 'This week'
     : monday === addDays(thisWeek, 7) ? 'Next week'
       : monday === addDays(thisWeek, -7) ? 'Last week' : `Week of ${short(monday)}`;
@@ -93,7 +107,7 @@ export function WeekScreen({ date }: { date: DateStr | null }) {
         label="Busy week"
         hint={`Drops to ${busySessions} gym ${busySessions === 1 ? 'session' : 'sessions'}, this week only`}
         on={isBusyWeek(data.settings, monday)}
-        onChange={(on) => void saveSettings(setBusyWeek(data.settings, monday, on))}
+        onChange={(on) => void switchBusy(on)}
       />
     </main>
   );

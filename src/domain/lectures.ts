@@ -1,4 +1,4 @@
-import { addDays, mondayOf, weekdayOf } from './time.ts';
+import { addDays, daysBetween, mondayOf, weekdayOf } from './time.ts';
 import type { DateStr, Lecture, LectureType } from './types.ts';
 
 export const LECTURE_NAMES: Record<LectureType, string> = {
@@ -6,6 +6,12 @@ export const LECTURE_NAMES: Record<LectureType, string> = {
   lab: 'Lab',
   tutorial: 'Tutorial',
 };
+
+/** A start and end in order, at most a year apart. Stops a mistyped year making thousands of weeks. */
+export function isSemester(firstDate: DateStr, lastDate: DateStr): boolean {
+  const days = daysBetween(firstDate, lastDate);
+  return days >= 0 && days <= 366;
+}
 
 /** True if this weekly class is timetabled for the date, even if it was cancelled. */
 function isTimetabled(lecture: Lecture, date: DateStr): boolean {

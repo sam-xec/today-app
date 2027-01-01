@@ -1,12 +1,10 @@
 import { eventsOn, type DayEvent } from './events.ts';
 import { addDays, toWallClock } from './time.ts';
-import { tripBetween, tripFromHome, type Trip } from './travel.ts';
-import type { AppData, Travel } from './types.ts';
+import { tripTo } from './travel.ts';
+import type { AppData } from './types.ts';
 
 const MINUTE = 60_000;
 const DAYS_AHEAD = 7;
-/** Going home is only worth it with at least this long there. */
-const WORTH_GOING_HOME = 45 * MINUTE;
 
 export interface NowNext {
   now: DayEvent | null;
@@ -14,15 +12,6 @@ export interface NowNext {
   /** When to set off for the next event. Null if no travel time is set. */
   leaveAt: number | null;
   leaveIsEstimate: boolean;
-}
-
-/** The trip to an event: straight from the last place if there was no time to go home. */
-function tripTo(event: DayEvent, previous: DayEvent | undefined, travel: Travel): Trip {
-  const home = tripFromHome(travel, event.place);
-  if (!previous) return home;
-  const viaHome = (tripFromHome(travel, previous.place).minutes + home.minutes) * MINUTE;
-  const goesHome = event.start - previous.end >= viaHome + WORTH_GOING_HOME;
-  return goesHome ? home : tripBetween(travel, previous.place, event.place);
 }
 
 export function nowAndNext(data: AppData, instant: number): NowNext {
@@ -38,7 +27,7 @@ export function nowAndNext(data: AppData, instant: number): NowNext {
   if (!next) return { now, next, leaveAt: null, leaveIsEstimate: false };
 
   const previous = all.filter((event) => event !== next && event.start <= instant).sort((a, b) => a.end - b.end).at(-1);
-  const trip = tripTo(next, previous, data.settings.travel);
+  const trip = tripTo(data.settings.travel, next, previous);
   return {
     now,
     next,

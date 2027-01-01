@@ -1,6 +1,7 @@
 import { DEFAULT_SETTINGS } from './defaults.ts';
+import { isSemester } from './lectures.ts';
 import { isDate, isTime } from './time.ts';
-import type { AppData, DateStr, GymType, LectureType, Settings, TaskStatus, Theme, Travel, WeekPlan } from './types.ts';
+import type { AppData, DateStr, GymType, Lecture, LectureType, Settings, TaskStatus, Theme, Travel, WeekPlan } from './types.ts';
 
 /** Raise this when the shape of the data changes, and teach `readBackup` the old shape. */
 export const BACKUP_FORMAT = 1;
@@ -84,6 +85,13 @@ const uniqueBy = <Value>(read: Reader<Value>, keyOf: (item: Value) => string): R
   return items;
 };
 
+/** Adds a check on the whole item, after each field is checked. */
+const checked = <Value>(read: Reader<Value>, test: (value: Value) => boolean): Reader<Value> => (value, path) => {
+  const item = read(value, path);
+  if (!test(item)) throw new BackupError(path);
+  return item;
+};
+
 const byId = (item: { id: string }) => item.id;
 const gymType = oneOf<GymType>('upper', 'lower', 'cardio', 'rest');
 const weekPlan: Reader<WeekPlan> = (value, path) => {
@@ -100,18 +108,18 @@ const withDefaults = (read: Reader<Settings>): Reader<Settings> => (value, path)
 };
 
 const appData = shape<AppData>({
-  lectures: uniqueBy(shape({
+  lectures: uniqueBy(checked(shape<Lecture>({
     id, module: text(200), type: oneOf<LectureType>('lecture', 'lab', 'tutorial'), room: text(200),
     weekday: oneOf(1, 2, 3, 4, 5, 6, 7), start: time, end: time, firstDate: date, lastDate: date,
     skippedWeeks: listOf(date), cancelledDates: listOf(date),
-  }), byId),
+  }), (lecture) => lecture.end > lecture.start && isSemester(lecture.firstDate, lecture.lastDate)), byId),
   shifts: uniqueBy(shape({ id, date, start: time, end: time, presetId: orNull(id), note: text(500) }), byId),
   presets: uniqueBy(shape({ id, name: text(100), start: time, end: time }), byId),
   tasks: uniqueBy(shape({
     id, title: text(1000), dueDate: orNull(date), status: oneOf<TaskStatus>('today', 'later', 'done', 'dropped'),
     day: orNull(date), order: number(0), completedAt: orNull(number(0)),
   }), byId),
-  gymDays: uniqueBy(shape({ date, type: gymType, start: orNull(time), done: yesNo }), (day: { date: DateStr }) => day.date),
+  gymDays: uniqueBy(shape({ date, type: orNull(gymType), start: orNull(time), done: yesNo }), (day: { date: DateStr }) => day.date),
   settings: withDefaults(shape<Settings>({
     gymPlan: weekPlan, busyPlan: weekPlan, busyWeeks: listOf(date), gymStart: time, gymMinutes: number(15, 240),
     travel: shape<Travel>({

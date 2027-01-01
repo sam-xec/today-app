@@ -10,6 +10,7 @@ import type { Preset } from '../../domain/types.ts';
 export function PresetSheet({ onClose }: { onClose: () => void }) {
   const { data, change } = useData();
   const [presets, setPresets] = useState<Preset[]>(data.presets);
+  const [incomplete, setIncomplete] = useState(false);
   const edit = (id: string, values: Partial<Preset>) =>
     setPresets(presets.map((preset) => (preset.id === id ? { ...preset, ...values } : preset)));
 
@@ -17,9 +18,12 @@ export function PresetSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="Shift presets" onClose={onClose}>
       <form
         className="form"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (!presets.every((preset) => preset.name.trim() && isTime(preset.start) && isTime(preset.end))) return;
+          const complete = presets.every(({ name, start, end }) => name.trim() && isTime(start) && isTime(end) && start !== end);
+          setIncomplete(!complete);
+          if (!complete) return;
           const removed = data.presets.filter((old) => !presets.some((preset) => preset.id === old.id));
           void change('presets', presets.map((preset) => ({ ...preset, name: preset.name.trim() })), removed.map((old) => old.id));
           onClose();
@@ -40,6 +44,7 @@ export function PresetSheet({ onClose }: { onClose: () => void }) {
         <button type="button" className="button quiet" onClick={() => setPresets([...presets, { id: crypto.randomUUID(), name: '', start: '09:00', end: '17:00' }])}>
           <Icon name="plus" size={18} /> Add preset
         </button>
+        {incomplete && <p className="problem" role="alert">Each preset needs a name, and a start and end that are different.</p>}
         <div className="form-actions"><button className="button">Save</button></div>
       </form>
     </Sheet>

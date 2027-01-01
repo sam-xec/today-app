@@ -15,13 +15,13 @@ export function MorningReview({ leftovers, tasks, date }: Props) {
   const toast = useToast();
   if (leftovers.length === 0) return null;
 
-  const decide = (task: Task, next: Task, message: string) => {
-    void change('tasks', [next]);
+  const decide = async (task: Task, next: Task, message: string) => {
+    if (!(await change('tasks', [next]))) return;
     toast(message, { label: 'Undo', run: () => void change('tasks', [task]) });
   };
   const keep = (task: Task) => {
     const next = placeToday(tasks, task, date);
-    decide(task, next, next.status === 'today' ? 'Kept for today.' : 'Your Top 3 is full, so it went to Later.');
+    void decide(task, next, next.status === 'today' ? 'Kept for today.' : 'Your Top 3 is full, so it went to Later.');
   };
 
   return (
@@ -33,8 +33,8 @@ export function MorningReview({ leftovers, tasks, date }: Props) {
             <p>{task.title}</p>
             <div role="group" aria-label={task.title}>
               <button className="button small" onClick={() => keep(task)}>Keep</button>
-              <button className="button quiet small" onClick={() => decide(task, moveToLater(tasks, task), 'Moved to Later.')}>Later</button>
-              <button className="button quiet small" onClick={() => decide(task, { ...task, status: 'dropped' }, 'Dropped.')}>Drop</button>
+              <button className="button quiet small" onClick={() => void decide(task, moveToLater(tasks, task), 'Moved to Later.')}>Later</button>
+              <button className="button quiet small" onClick={() => void decide(task, { ...task, status: 'dropped' }, 'Dropped.')}>Drop</button>
             </div>
           </li>
         ))}
