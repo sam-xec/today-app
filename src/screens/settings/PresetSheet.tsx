@@ -33,7 +33,7 @@ export function PresetSheet({ onClose }: { onClose: () => void }) {
         {presets.map((preset) => (
           <fieldset key={preset.id} className="preset-edit">
             <legend className="hidden">{preset.name || 'New preset'}</legend>
-            <Field label="Name" required maxLength={20} value={preset.name} onChange={(event) => edit(preset.id, { name: event.target.value })} />
+            <Field label="Name" required maxLength={20} autoFocus={!preset.name} value={preset.name} onChange={(event) => edit(preset.id, { name: event.target.value })} />
             <Field label="Starts" type="time" required value={preset.start} onChange={(event) => edit(preset.id, { start: event.target.value })} />
             <Field label="Ends" type="time" required value={preset.end} onChange={(event) => edit(preset.id, { end: event.target.value })} />
             <button type="button" className="icon-button" aria-label={`Delete ${preset.name || 'new preset'}`} onClick={() => setPresets(presets.filter((other) => other.id !== preset.id))}>
@@ -41,11 +41,13 @@ export function PresetSheet({ onClose }: { onClose: () => void }) {
             </button>
           </fieldset>
         ))}
-        <button type="button" className="button quiet" onClick={() => setPresets([...presets, { id: crypto.randomUUID(), name: '', start: '09:00', end: '17:00' }])}>
-          <Icon name="plus" size={18} /> Add preset
-        </button>
         {incomplete && <p className="problem" role="alert">Each preset needs a name, and a start and end that are different.</p>}
-        <div className="form-actions"><button className="button">Save</button></div>
+        <div className="form-actions">
+          <button type="button" className="button quiet" onClick={() => setPresets([...presets, { id: crypto.randomUUID(), name: '', start: '09:00', end: '17:00' }])}>
+            <Icon name="plus" size={18} /> Add preset
+          </button>
+          <button className="button">Save</button>
+        </div>
       </form>
     </Sheet>
   );

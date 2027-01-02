@@ -1,3 +1,4 @@
+import { DayTrack, TrackHours } from '../../components/DayTrack.tsx';
 import { Switch } from '../../components/fields.tsx';
 import { Icon } from '../../components/Icon.tsx';
 import { useToast } from '../../components/toastContext.ts';
@@ -9,51 +10,47 @@ import { GYM_NAMES, gymOn, gymWeek, isBusyWeek, openGymDays, setBusyWeek } from 
 import { shiftMinutes, shiftsInWeek } from '../../domain/shifts.ts';
 import { addDays, formatDate, mondayOf, toWallClock, weekDates } from '../../domain/time.ts';
 import type { AppData, DateStr } from '../../domain/types.ts';
+import { dayLink } from './dayLink.ts';
 
 const short = (date: DateStr) => formatDate(date, { day: 'numeric', month: 'short' });
 
-function DayRow({ data, date, today }: { data: AppData; date: DateStr; today: DateStr }) {
+function DayRow({ data, date, now }: { data: AppData; date: DateStr; now: number }) {
   // A shift from the night before is shown on the day it started.
   const all = eventsOn(data, date);
   const events = all.filter((event) => event.date === date);
-  const classes = events.filter((event) => event.kind === 'lecture');
+  const classes = events.filter((event) => event.kind === 'lecture').length;
   const shifts = events.filter((event) => event.kind === 'shift');
   const gym = gymOn(data, date);
   const clashes = findClashes(all, data.settings.travel);
   const overlap = clashes.some((clash) => clash.kind === 'overlap');
+  const today = toWallClock(now).date;
   return (
-    <li className={date === today ? 'is-today' : undefined}>
-      <a href={date === today ? '#/today' : `#/day/${date}`}>
+    <li className={date === today ? 'is-today' : date < today ? 'is-past' : undefined}>
+      <a href={dayLink(date, today)}>
         <span className="week-day">
-          <strong>{formatDate(date, { weekday: 'short' })}</strong>
-          {formatDate(date, { day: 'numeric' })}
+          {formatDate(date, { weekday: 'short' })} <strong>{formatDate(date, { day: 'numeric' })}</strong>
           {date === today && <span className="hidden"> Today</span>}
         </span>
-        <span className="chips">
-          {classes.length > 0 && (
-            <span className="chip lecture">
-              <Icon name="lecture" size={16} />
-              {classes.length} {classes.length === 1 ? 'class' : 'classes'}, {classes[0]!.startTime} to {classes.map((event) => event.endTime).sort().at(-1)}
-            </span>
-          )}
-          {shifts.map((shift) => (
-            <span key={shift.key} className="chip shift">
-              <Icon name="shift" size={16} /> {shift.startTime} to {shift.endTime}
-            </span>
-          ))}
-          {gym.type !== 'rest' && (
-            <span className="chip gym">
-              <Icon name={gym.done ? 'check' : 'gym'} size={16} /> {GYM_NAMES[gym.type]}{gym.done ? ' done' : ` ${gym.start}`}
-            </span>
-          )}
-          {events.length === 0 && <span className="chip none">Free</span>}
-          {clashes.length > 0 && (
-            <span className={`clash ${overlap ? 'overlap' : 'tight'}`}>
-              <Icon name="warning" size={18} /> {overlap ? 'Clash' : 'Tight travel'}
-            </span>
-          )}
+        <span className="week-facts">
+          <DayTrack events={events} date={date} now={now} />
+          <span className="chips">
+            {classes > 0 && (
+              <span className="chip lecture"><Icon name="lecture" size={16} /> {classes} {classes === 1 ? 'class' : 'classes'}</span>
+            )}
+            {shifts.map((shift) => (
+              <span key={shift.key} className="chip shift"><Icon name="shift" size={16} /> {shift.startTime} to {shift.endTime}</span>
+            ))}
+            {gym.type !== 'rest' && (
+              <span className="chip gym"><Icon name={gym.done ? 'check' : 'gym'} size={16} /> {GYM_NAMES[gym.type]}{gym.done && ' done'}</span>
+            )}
+            {events.length === 0 && <span className="chip">Free</span>}
+            {clashes.length > 0 && (
+              <span className={`clash ${overlap ? 'overlap' : 'tight'}`}>
+                <Icon name="warning" size={16} /> {overlap ? 'Clash' : 'Tight travel'}
+              </span>
+            )}
+          </span>
         </span>
-        <Icon name="right" size={20} />
       </a>
     </li>
   );
@@ -62,7 +59,8 @@ function DayRow({ data, date, today }: { data: AppData; date: DateStr; today: Da
 export function WeekScreen({ date }: { date: DateStr | null }) {
   const { data, change, saveSettings, latest } = useData();
   const toast = useToast();
-  const today = toWallClock(useNow()).date;
+  const now = useNow();
+  const today = toWallClock(now).date;
   const monday = mondayOf(date ?? today);
   const thisWeek = mondayOf(today);
   const days = weekDates(monday);
@@ -92,23 +90,37 @@ export function WeekScreen({ date }: { date: DateStr | null }) {
           <p className="lead">{short(monday)} to {short(days[6]!)}</p>
         </div>
         <nav className="arrows" aria-label="Change week">
-          <a className="icon-button" href={`#/week/${addDays(monday, -7)}`} aria-label="Previous week"><Icon name="left" /></a>
-          <a className="icon-button" href={`#/week/${addDays(monday, 7)}`} aria-label="Next week"><Icon name="right" /></a>
+          <a className="icon-button" href={`#/week/${addDays(monday, -7)}`} aria-label="Previous week"><Icon name="left" size={20} /></a>
+          <a className="icon-button" href={`#/week/${addDays(monday, 7)}`} aria-label="Next week"><Icon name="right" size={20} /></a>
         </nav>
       </header>
       <dl className="totals">
-        <div><dt>Work</dt><dd>{Number((shiftMinutes(shifts) / 60).toFixed(2))} h</dd></div>
-        <div><dt>Gym</dt><dd>{gym.done} of {gym.target}</dd></div>
+        <div className="shift"><dt><Icon name="shift" size={18} /> Work</dt><dd>{Number((shiftMinutes(shifts) / 60).toFixed(2))} h</dd></div>
+        <div className="gym">
+          <dt><Icon name="gym" size={18} /> Gym</dt>
+          <dd>{gym.done} of {gym.target}</dd>
+          <dd className="pips" aria-hidden="true">
+            {Array.from({ length: Math.max(gym.target, gym.done) }, (_, index) => <i key={index} className={index < gym.done ? 'on' : undefined} />)}
+          </dd>
+        </div>
       </dl>
-      <ol className="week-days">
-        {days.map((day) => <DayRow key={day} data={data} date={day} today={today} />)}
-      </ol>
-      <Switch
-        label="Busy week"
-        hint={`Drops to ${busySessions} gym ${busySessions === 1 ? 'session' : 'sessions'}, this week only`}
-        on={isBusyWeek(data.settings, monday)}
-        onChange={(on) => void switchBusy(on)}
-      />
+      <div className="card week-card">
+        <TrackHours />
+        <ol className="week-days">
+          {days.map((day) => <DayRow key={day} data={data} date={day} now={now} />)}
+        </ol>
+      </div>
+      <a className="button quiet" href={`#/shifts/${monday}`}>
+        <Icon name={shifts.length > 0 ? 'edit' : 'plus'} size={20} /> {shifts.length > 0 ? 'Edit shifts' : 'Add shifts'}
+      </a>
+      <div className="card padded">
+        <Switch
+          label="Busy week"
+          hint={`Drops to ${busySessions} gym ${busySessions === 1 ? 'session' : 'sessions'}, this week only`}
+          on={isBusyWeek(data.settings, monday)}
+          onChange={(on) => void switchBusy(on)}
+        />
+      </div>
     </main>
   );
 }

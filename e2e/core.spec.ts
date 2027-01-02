@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { MONDAY, NORMAL, openAt, reloadAfterSave, seed } from './helpers.ts';
+import { MONDAY, moveToLater, NORMAL, openAt, reloadAfterSave, seed } from './helpers.ts';
 
 test('a full week of shifts takes one tap a day, and is kept', async ({ page }) => {
   await openAt(page, 'settings/shifts');
@@ -92,7 +92,7 @@ test('a fourth task goes to Later, and done tasks stay done', async ({ page }) =
   await page.getByRole('button', { name: 'Do Four today' }).click();
   await expect(page.getByText('Your Top 3 is full. Move')).toBeVisible();
   await page.getByRole('link', { name: 'Today', exact: true }).click();
-  await page.getByRole('button', { name: 'Move Two to Later' }).click();
+  await moveToLater(page, 'Two');
   await expect(page.locator('.open-slot')).toHaveCount(1);
 });
 
@@ -106,7 +106,7 @@ test('shows what is next, when to leave and free time', async ({ page }) => {
   const panel = page.getByRole('region', { name: 'Next' });
   await expect(panel).toContainText('Example Databases');
   await expect(panel).toContainText('40 min');
-  await expect(page.locator('.gap')).toHaveText(['Free 11:00 to 12:00', 'Free 14:40 to 16:50']);
+  await expect(page.locator('.gap')).toHaveText(['Free until 12:00', 'Free 14:40 to 16:502 h 10 min']);
 });
 
 test('the chosen theme is kept', async ({ page }) => {
@@ -116,5 +116,5 @@ test('the chosen theme is kept', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await reloadAfterSave(page);
   await expect(page.getByLabel('Dark')).toBeChecked();
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 32, 27)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 28, 23)');
 });

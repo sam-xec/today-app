@@ -15,24 +15,37 @@
 /* Each colour is light-dark(light value, dark value). color-scheme picks which one is used. */
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#f6f3ec, #12201b);
-  --raised: light-dark(#fffdf8, #1b2c25);
-  --line: light-dark(#dcd7ca, #2f433a);
+
+  /* Surfaces: the page, cards on it, and quiet buttons on either. */
+  --paper: light-dark(#f3f1ea, #101c17);
+  --raised: light-dark(#ffffff, #1a2a23);
+  --soft: light-dark(#ebe8de, #263a32);
+  --line: light-dark(#e6e2d8, #2c4037);
   --control: light-dark(#858b80, #74887d);
+  --shadow: 0 1px 2px light-dark(rgb(52 46 24 / 0.06), transparent), 0 6px 20px light-dark(rgb(52 46 24 / 0.06), transparent);
+
   --ink: light-dark(#1d2a24, #eef1ea);
   --ink-soft: light-dark(#59645d, #a8b6ad);
   --accent: light-dark(#1f5c45, #8fd0b0);
   --on-accent: light-dark(#ffffff, #10241b);
-  --focus-bg: light-dark(#1f5c45, #234f3d);
-  --focus-ink: #f6f3ec;
-  --focus-soft: #cfe0d4;
+  --accent-tint: light-dark(#dde9df, #25443a);
   --danger: light-dark(#a3342a, #f2a79c);
-  --lecture: light-dark(#dce7ef, #203645);
-  --lecture-ink: light-dark(#234760, #bcd8ea);
-  --shift: light-dark(#f3e2c8, #40321d);
-  --shift-ink: light-dark(#6a4310, #efcf9b);
-  --gym: light-dark(#ebdfea, #3b2c40);
-  --gym-ink: light-dark(#613f64, #e0c5e6);
+
+  /*
+   * One colour for each kind of event, everywhere in the app. A soft fill, text
+   * that goes on it, and a strong mark for icons and the day track. The marks
+   * were checked to stay apart for colour-blind readers.
+   */
+  --lecture: light-dark(#d8ecff, #1e364f);
+  --lecture-ink: light-dark(#05437a, #bfdeff);
+  --lecture-mark: light-dark(#2f82d6, #4a94e0);
+  --shift: light-dark(#ffe4c2, #462f11);
+  --shift-ink: light-dark(#623604, #f5d5b0);
+  --shift-mark: light-dark(#c97200, #c48a2a);
+  --gym: light-dark(#fbddeb, #492839);
+  --gym-ink: light-dark(#6a244d, #facbe2);
+  --gym-mark: light-dark(#a12d79, #d3588f);
+
   --display: 'Bricolage Grotesque', system-ui, sans-serif;
   --gutter: 1.25rem;
   --bar: 4rem;
@@ -45,6 +58,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html { background: var(--paper); -webkit-text-size-adjust: 100%; }
+/* Keep the page still behind an open panel. */
+html:has(dialog[open]) { overflow: hidden; }
 
 body {
   margin: 0;
@@ -54,9 +69,10 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-h1, h2, h3, p, ol, ul, fieldset { margin: 0; padding: 0; }
+h1, h2, h3, p, ol, ul, dl, dd, fieldset { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
 fieldset { border: 0; min-width: 0; }
+legend { padding: 0; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; }
 button, summary, label { cursor: pointer; touch-action: manipulation; }
@@ -64,20 +80,22 @@ h1:focus, h2:focus { outline: none; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 h1 {
-  font: 650 clamp(2.125rem, 9.5vw, 3rem)/1.06 var(--display);
+  font: 650 clamp(1.875rem, 7.8vw, 2.625rem)/1.12 var(--display);
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 h2 { font: 650 1.25rem/1.25 var(--display); }
+h3 { font-size: 1.0625rem; font-weight: 650; }
 small { font-size: 0.875rem; color: var(--ink-soft); }
 
 .icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-more { stroke-width: 2.6; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.hint, .lead { color: var(--ink-soft); }
+.hint, .lead, .empty { color: var(--ink-soft); }
 .hint { font-size: 0.9375rem; }
 .between { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }

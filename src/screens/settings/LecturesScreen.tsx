@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '../../components/Icon.tsx';
-import { useToast } from '../../components/toastContext.ts';
 import { useNow } from '../../components/useNow.ts';
+import { useRemove } from '../../components/useRemove.ts';
 import { useData } from '../../db/dataContext.ts';
 import { LECTURE_NAMES, semesterWeeks, setWeekSkipped, sharedSkippedWeeks } from '../../domain/lectures.ts';
 import { addDays, formatDate, toWallClock, weekdayOf } from '../../domain/time.ts';
@@ -12,7 +12,7 @@ import { WEEKDAYS } from './weekdays.ts';
 
 export function LecturesScreen() {
   const { data, change } = useData();
-  const toast = useToast();
+  const remove = useRemove();
   const today = toWallClock(useNow()).date;
   const [editing, setEditing] = useState<Lecture | null>(null);
   const { lectures } = data;
@@ -29,14 +29,9 @@ export function LecturesScreen() {
       cancelledDates: [],
     });
   };
-  const remove = async (lecture: Lecture) => {
-    setEditing(null);
-    if (!(await change('lectures', [], [lecture.id]))) return;
-    toast('Class deleted.', { label: 'Undo', run: () => void change('lectures', [lecture]) });
-  };
 
   return (
-    <main className="page">
+    <main className="page lectures">
       <SubHead title="Lectures" />
       {lectures.length === 0 && (
         <p className="empty">Add each weekly class once and it repeats until the end of the semester.</p>
@@ -48,13 +43,14 @@ export function LecturesScreen() {
         return classes.length === 0 ? null : (
           <section key={value} className="group">
             <h2>{name}</h2>
-            <ul className="rows">
+            <ul className="card rows">
               {classes.map((lecture) => (
                 <li key={lecture.id}>
                   <button className="row-main" onClick={() => setEditing(lecture)}>
+                    <span className="class-time">{lecture.start}<span className="hidden"> to </span><small>{lecture.end}</small></span>
                     <span>
                       {lecture.module}
-                      <small>{lecture.start} to {lecture.end}. {[LECTURE_NAMES[lecture.type], lecture.room].filter(Boolean).join(', ')}</small>
+                      <small>{[LECTURE_NAMES[lecture.type], lecture.room].filter(Boolean).join(', ')}</small>
                     </span>
                     <Icon name="right" size={20} />
                   </button>
@@ -64,13 +60,12 @@ export function LecturesScreen() {
           </section>
         );
       })}
-      <button className="button wide" onClick={() => startNew(editing?.weekday ?? (Math.min(5, weekdayOf(today)) as Weekday))}>
-        <Icon name="plus" size={20} /> Add a class
-      </button>
       {lectures.length > 0 && (
-        <details className="group">
-          <summary>Weeks off{skipped.length > 0 && ` (${skipped.length})`}</summary>
-          <p className="hint">Tick weeks with no classes, such as a reading week.</p>
+        <details className="fold card padded">
+          <summary>
+            <span>Weeks off{skipped.length > 0 && ` (${skipped.length})`}<small>Such as a reading week</small></span>
+            <Icon name="right" size={20} />
+          </summary>
           <ul className="check-list">
             {semesterWeeks(lectures).map((week, index) => (
               <li key={week}>
@@ -87,13 +82,22 @@ export function LecturesScreen() {
           </ul>
         </details>
       )}
+      <div className="docked" data-bottom-bar>
+        <button className="button wide" onClick={() => startNew(Math.min(5, weekdayOf(today)) as Weekday)}>
+          <Icon name="plus" size={20} /> Add a class
+        </button>
+      </div>
       {editing && (
         <LectureSheet
           key={editing.id}
           lecture={editing}
           isNew={!lectures.some((lecture) => lecture.id === editing.id)}
+          askDates={lectures.length === 0}
           onClose={() => setEditing(null)}
-          onDelete={() => void remove(lectures.find((lecture) => lecture.id === editing.id)!)}
+          onDelete={() => {
+            setEditing(null);
+            void remove('lectures', editing, 'Class deleted.');
+          }}
           onSave={(lecture) => {
             setEditing(null);
             void change('lectures', [lecture]);

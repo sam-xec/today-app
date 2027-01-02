@@ -1,3 +1,4 @@
+import { addDays, formatDate } from './time.ts';
 import type { DateStr, Task } from './types.ts';
 
 export const TOP_LIMIT = 3;
@@ -57,4 +58,10 @@ export function toggleDone(task: Task, now: number): Task {
   return task.status === 'done'
     ? { ...task, status: 'today', completedAt: null }
     : { ...task, status: 'done', completedAt: now };
+}
+
+export function dueText(due: DateStr, today: DateStr): string {
+  if (due === today) return 'Due today';
+  if (due === addDays(today, 1)) return 'Due tomorrow';
+  return `${due < today ? 'Was due' : 'Due'} ${formatDate(due, { weekday: 'short', day: 'numeric', month: 'short' })}`;
 }

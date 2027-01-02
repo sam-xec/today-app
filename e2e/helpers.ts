@@ -66,6 +66,12 @@ export const task = (id: string, title: string, order: number, more: Partial<Tas
   id, title, dueDate: null, status: 'today', day: MONDAY, order, completedAt: null, ...more,
 });
 
+/** Moves one of the Top 3 to Later, from its panel. */
+export async function moveToLater(page: Page, title: string) {
+  await page.getByRole('button', { name: `Edit ${title}` }).click();
+  await page.getByRole('button', { name: 'Move to Later' }).click();
+}
+
 /** Problems the browser reports. Check it is empty at the end of a test. */
 export function collectErrors(page: Page): string[] {
   const errors: string[] = [];

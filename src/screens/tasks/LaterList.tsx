@@ -3,7 +3,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Icon } from '../../components/Icon.tsx';
-import { formatDate } from '../../domain/time.ts';
+import { dueText } from '../../domain/tasks.ts';
 import type { DateStr, Task } from '../../domain/types.ts';
 
 interface RowProps {
@@ -11,11 +11,6 @@ interface RowProps {
   date: DateStr;
   onEdit: () => void;
   onToday: () => void;
-}
-
-function dueText(due: DateStr, today: DateStr): string {
-  if (due === today) return 'Due today';
-  return `${due < today ? 'Was due' : 'Due'} ${formatDate(due, { weekday: 'short', day: 'numeric', month: 'short' })}`;
 }
 
 function LaterRow({ task, date, onEdit, onToday }: RowProps) {
@@ -74,7 +69,7 @@ export function LaterList({ tasks, date, onMove, onEdit, onToday }: Props) {
       }}
     >
       <SortableContext items={tasks.map((task) => task.id)} strategy={verticalListSortingStrategy}>
-        <ul className="rows later">
+        <ul className="card rows later">
           {tasks.map((task) => (
             <LaterRow key={task.id} task={task} date={date} onEdit={() => onEdit(task)} onToday={() => onToday(task)} />
           ))}

@@ -1,17 +1,18 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId, type ComponentProps } from 'react';
 
 export function Field({ label, hint, ...input }: { label: string; hint?: string } & ComponentProps<'input'>) {
   const id = useId();
+  const emptyDate = input.type === 'date' && !input.value;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
+      <input id={id} className={emptyDate ? 'empty-date' : undefined} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
     </div>
   );
 }
 
-interface NumberProps {
+interface MinutesProps {
   label: string;
   value: number | null;
   min: number;
@@ -21,37 +22,34 @@ interface NumberProps {
   onSave: (value: number | null) => void;
 }
 
-/** Saves each valid number as it is typed, so nothing is lost by leaving early. */
-export function NumberField({ label, value, min, max, placeholder, onSave }: NumberProps) {
-  return (
-    <Field
-      label={label}
-      type="number"
-      inputMode="numeric"
-      min={min}
-      max={max}
-      placeholder={placeholder}
-      defaultValue={value ?? ''}
-      onChange={(event) => {
-        const typed = event.target.value;
-        const number = Math.round(Number(typed));
-        if (typed === '') onSave(null);
-        else if (number >= min && number <= max) onSave(number);
-      }}
-      onBlur={(event) => {
-        // Put back the saved number if what was typed is out of range.
-        event.target.value = value === null ? '' : String(value);
-      }}
-    />
-  );
-}
-
-export function SelectField({ label, children, ...select }: { label: string; children: ReactNode } & ComponentProps<'select'>) {
+/** A row with a number of minutes. Saves each valid number as it is typed, so nothing is lost by leaving early. */
+export function MinutesField({ label, value, min, max, placeholder, onSave }: MinutesProps) {
   const id = useId();
   return (
-    <div className="field inline">
+    <div className="inline-field">
       <label htmlFor={id}>{label}</label>
-      <select id={id} {...select}>{children}</select>
+      <input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        aria-describedby={`${id}-unit`}
+        min={min}
+        max={max}
+        placeholder={placeholder}
+        defaultValue={value ?? ''}
+        onFocus={(event) => event.target.select()}
+        onChange={(event) => {
+          const typed = event.target.value;
+          const number = Math.round(Number(typed));
+          if (typed === '') onSave(null);
+          else if (number >= min && number <= max) onSave(number);
+        }}
+        onBlur={(event) => {
+          // Put back the saved number if what was typed is out of range.
+          event.target.value = value === null ? '' : String(value);
+        }}
+      />
+      <span id={`${id}-unit`}>min</span>
     </div>
   );
 }
@@ -71,17 +69,20 @@ interface ChoiceProps<Value extends string> {
   options: readonly { value: Value; label: string; name?: string }[];
   value: Value;
   onChange: (value: Value) => void;
+  /** Shown beside the buttons, in place of the label above them. */
+  short?: string;
 }
 
 /** One choice from a few, as a row of buttons. */
-export function Choice<Value extends string>({ label, options, value, onChange }: ChoiceProps<Value>) {
+export function Choice<Value extends string>({ label, short, options, value, onChange }: ChoiceProps<Value>) {
   const group = useId();
   return (
-    <fieldset className="field choice">
-      <legend>{label}</legend>
+    <fieldset className={short ? 'choice beside' : 'choice field'}>
+      <legend className={short && 'hidden'}>{label}</legend>
+      {short && <b aria-hidden="true">{short}</b>}
       <div className="choice-row">
         {options.map((option) => (
-          <label key={option.value}>
+          <label key={option.value} data-value={option.value}>
             <input
               type="radio"
               name={group}

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makeBackup } from '../src/domain/backup.ts';
 import { emptyData } from '../src/domain/defaults.ts';
-import { MONDAY, NORMAL, NOW, openAt, reloadAfterSave, seed, shift, skipSetup, task } from './helpers.ts';
+import { MONDAY, moveToLater, NORMAL, NOW, openAt, reloadAfterSave, seed, shift, skipSetup, task } from './helpers.ts';
 
 /* One test for each problem an independent review found, so none of them come back. */
 
@@ -41,7 +41,7 @@ test('a failed import or move never claims to have worked', async ({ page }) => 
   await addTask(page, 'Stays put');
   await expect(page.locator('.task-title')).toHaveText('Stays put');
   await breakSaving(page);
-  await page.getByRole('button', { name: 'Move Stays put to Later' }).click();
+  await moveToLater(page, 'Stays put');
   await expect(page.getByText('That could not be saved.')).toBeVisible();
   await expect(page.locator('.task-title')).toHaveText('Stays put');
 
@@ -58,7 +58,7 @@ test('a failed import or move never claims to have worked', async ({ page }) => 
 test('undo cannot put a fourth task in the Top 3', async ({ page }) => {
   await openAt(page);
   await seed(page, { tasks: ['A', 'B', 'C'].map((title, order) => task(title, title, order)) });
-  await page.getByRole('button', { name: 'Move A to Later' }).click();
+  await moveToLater(page, 'A');
   await addTask(page, 'D');
   await expect(page.locator('.task-title')).toHaveText(['B', 'C', 'D']);
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -77,7 +77,7 @@ test('busy week drops to 2 sessions even after a gym time was changed', async ({
   await page.getByRole('switch', { name: /Busy week/ }).click();
   await expect(page.locator('.chip.gym')).toHaveCount(2);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.locator('.chip.gym')).toHaveText(['Lower 18:00', 'Upper 18:00', 'Upper 18:00', 'Lower 18:00']);
+  await expect(page.locator('.chip.gym')).toHaveText(['Lower', 'Upper', 'Upper', 'Lower']);
 });
 
 test('messages do not cover the gym buttons or a tall preset bar', async ({ page }) => {

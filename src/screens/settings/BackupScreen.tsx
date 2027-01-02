@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Icon } from '../../components/Icon.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
 import { useToast } from '../../components/toastContext.ts';
 import { useData } from '../../db/dataContext.ts';
@@ -51,11 +52,14 @@ export function BackupScreen() {
   return (
     <main className="page">
       <SubHead title="Backup" />
-      <section className="form">
-        <p className="lead">
-          Your data is only on this device. Save a copy now and then, and use it to move to another phone or laptop.
+      <p className="lead">
+        Your data is only on this device. Save a copy now and then, and use it to move to another phone or laptop.
+      </p>
+      <section className="form card padded" aria-label="Your backup">
+        <p className="status">
+          <Icon name={lastBackupAt ? 'check' : 'backup'} size={20} />
+          {lastBackupAt ? `Last saved ${formatDate(toWallClock(lastBackupAt).date)}.` : 'Not backed up yet.'}
         </p>
-        <p>{lastBackupAt ? `Last saved ${formatDate(toWallClock(lastBackupAt).date)}.` : 'Not backed up yet.'}</p>
         <button className="button" onClick={() => void exportAll()}>Save a backup</button>
         <button className="button quiet" onClick={() => picker.current!.click()}>Bring back a backup</button>
         <input
@@ -71,7 +75,7 @@ export function BackupScreen() {
         />
         {problem && <p className="problem" role="alert">{problem}</p>}
       </section>
-      <section className="form">
+      <section className="group">
         <h2>Start again</h2>
         <p className="lead">Deletes everything in Today on this device. Gym Log is not affected.</p>
         <button className="button quiet danger-text" onClick={() => setWiping(true)}>Delete everything</button>

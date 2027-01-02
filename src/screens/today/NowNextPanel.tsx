@@ -1,4 +1,5 @@
-import type { DayEvent } from '../../domain/events.ts';
+import { DayTrack, TrackHours } from '../../components/DayTrack.tsx';
+import { eventsOn, type DayEvent } from '../../domain/events.ts';
 import { countdown, nowAndNext } from '../../domain/nowNext.ts';
 import { addDays, formatDate, toWallClock } from '../../domain/time.ts';
 import type { AppData, DateStr } from '../../domain/types.ts';
@@ -16,30 +17,29 @@ export function NowNextPanel({ data, now }: { data: AppData; now: number }) {
 
   const main = current ?? next!;
   const nextDay = next ? dayWord(next, today) : '';
-  const leave = leaveAt !== null && (
-    <p className="focus-leave">
-      {leaveAt > now
-        ? `Leave by ${toWallClock(leaveAt).time}${leaveIsEstimate ? ' (estimate)' : ''}`
-        : 'Time to leave'}
-    </p>
-  );
-
+  // After midnight on a late shift, this is still last night's track.
+  const trackDate = current?.date ?? today;
   const when = `${current ? '' : nextDay}${main.startTime} to ${main.endTime}`;
   return (
     <section className="focus" aria-label={current ? 'Now' : 'Next'}>
       <p className="focus-label">{current ? 'Now' : 'Next'}</p>
       <h2>{main.title}</h2>
-      <p className="sentence">{[when, main.detail].filter(Boolean).join('. ')}</p>
-      <p className="focus-count">
-        <small>{current ? 'Ends in' : 'Starts in'}</small>
-        <strong role="timer">{countdown((current ? main.end : main.start) - now)}</strong>
-      </p>
-      {((current && next) || leave) && (
-        <div className="focus-then">
-          {current && next && <p>Then {next.title}, {nextDay}{next.startTime}</p>}
-          {leave}
-        </div>
-      )}
+      <p><span className="sentence">{when}</span> <small>{main.detail}</small></p>
+      <div className="focus-times">
+        <p>
+          <small>{current ? 'Ends in' : 'Starts in'}</small>{' '}
+          <strong role="timer">{countdown((current ? main.end : main.start) - now)}</strong>
+        </p>
+        {leaveAt !== null && (
+          <p className="focus-leave">
+            <small>{leaveAt <= now ? 'Leave' : leaveIsEstimate ? 'Leave around' : 'Leave by'}</small>{' '}
+            <strong>{leaveAt <= now ? 'now' : toWallClock(leaveAt).time}</strong>
+          </p>
+        )}
+      </div>
+      {current && next && <p className="focus-then">Then {next.title}, {nextDay}{next.startTime}</p>}
+      <DayTrack events={eventsOn(data, trackDate)} date={trackDate} now={now} sky />
+      <TrackHours />
     </section>
   );
 }

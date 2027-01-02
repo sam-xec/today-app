@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Field } from '../../components/fields.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
-import { formatDate, isTime, minutesLong, toInterval } from '../../domain/time.ts';
+import { formatDate, isTime, minutesLong, moveEnd, toInterval } from '../../domain/time.ts';
 import type { Shift } from '../../domain/types.ts';
 
 interface Props {
@@ -15,6 +15,8 @@ interface Props {
 export function ShiftSheet({ shift, isNew, onSave, onDelete, onClose }: Props) {
   const [start, setStart] = useState(shift.start);
   const [end, setEnd] = useState(shift.end);
+  /** For a new shift, the end follows the start until the end is set. */
+  const [endIsSet, setEndIsSet] = useState(!isNew);
   const [note, setNote] = useState(shift.note);
   const valid = isTime(start) && isTime(end) && start !== end;
   const hours = valid ? minutesLong(toInterval(shift.date, start, end)) / 60 : 0;
@@ -29,8 +31,26 @@ export function ShiftSheet({ shift, isNew, onSave, onDelete, onClose }: Props) {
         }}
       >
         <div className="pair">
-          <Field label="Starts" type="time" required value={start} onChange={(event) => setStart(event.target.value)} />
-          <Field label="Ends" type="time" required value={end} onChange={(event) => setEnd(event.target.value)} />
+          <Field
+            label="Starts"
+            type="time"
+            required
+            value={start}
+            onChange={(event) => {
+              if (!endIsSet) setEnd(moveEnd(start, end, event.target.value));
+              setStart(event.target.value);
+            }}
+          />
+          <Field
+            label="Ends"
+            type="time"
+            required
+            value={end}
+            onChange={(event) => {
+              setEndIsSet(true);
+              setEnd(event.target.value);
+            }}
+          />
         </div>
         {start === end && <p className="problem" role="alert">The end time needs to be different from the start.</p>}
         {valid && <p className="hint">{Number(hours.toFixed(2))} hours{end <= start && ', finishing the next day'}</p>}

@@ -80,6 +80,17 @@ export function fromMinutes(minutes: number): TimeStr {
   return `${pad(Math.floor(wrapped / 60))}:${pad(wrapped % 60)}`;
 }
 
+/** Minutes from one time to the next time the clock shows the other, so 17:00 to 01:00 is 480. */
+export function lengthOf(start: TimeStr, end: TimeStr): number {
+  return (toMinutes(end) - toMinutes(start) + 1440) % 1440;
+}
+
+/** The end that keeps the same length when the start moves. Left alone if either time is half typed. */
+export function moveEnd(start: TimeStr, end: TimeStr, newStart: TimeStr): TimeStr {
+  if (![start, end, newStart].every(isTime)) return end;
+  return fromMinutes(toMinutes(newStart) + lengthOf(start, end));
+}
+
 /** What calendars and clocks in Ireland show at this instant. */
 export function toWallClock(instant: number): WallClock {
   const part: Record<string, string> = {};
@@ -131,6 +142,12 @@ export function minutesLong(interval: Interval): number {
 /** From midnight to the next midnight. 23 or 25 hours long on clock-change days. */
 export function dayInterval(date: DateStr): Interval {
   return { start: toInstant(date, '00:00'), end: toInstant(addDays(date, 1), '00:00') };
+}
+
+/** A length in short words: "40 min", "3 h", "1 h 15 min". */
+export function formatMinutes(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  return [hours > 0 && `${hours} h`, (minutes % 60 > 0 || hours === 0) && `${minutes % 60} min`].filter(Boolean).join(' ');
 }
 
 /** Formats a date in plain words, such as "Monday 4 January". */

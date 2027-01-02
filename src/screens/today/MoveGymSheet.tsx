@@ -6,19 +6,13 @@ import { useData } from '../../db/dataContext.ts';
 import { daysToMoveTo, GYM_NAMES, gymOn } from '../../domain/gym.ts';
 import { bestGymTime } from '../../domain/gymFit.ts';
 import { formatDate, isTime, toWallClock } from '../../domain/time.ts';
-import type { DateStr, TimeStr } from '../../domain/types.ts';
+import type { DateStr } from '../../domain/types.ts';
+import { useGymDay } from './useGymDay.ts';
 
-interface Props {
-  date: DateStr;
-  now: number;
-  onTime: (start: TimeStr) => void;
-  onDay: (date: DateStr, start: TimeStr) => void;
-  onClose: () => void;
-}
-
-export function MoveGymSheet({ date, now, onTime, onDay, onClose }: Props) {
+export function MoveGymSheet({ date, now, onClose }: { date: DateStr; now: number; onClose: () => void }) {
   const { data } = useData();
-  const [start, setStart] = useState(gymOn(data, date).start);
+  const { gym, setTime, moveTo } = useGymDay(date);
+  const [start, setStart] = useState(gym.start);
   const today = toWallClock(now).date;
   const days = daysToMoveTo(data, date, today).map((day) => ({ day, type: gymOn(data, day).type, time: bestGymTime(data, day, now) }));
 
@@ -28,7 +22,9 @@ export function MoveGymSheet({ date, now, onTime, onDay, onClose }: Props) {
         className="move-time"
         onSubmit={(event) => {
           event.preventDefault();
-          if (isTime(start)) onTime(start);
+          if (!isTime(start)) return;
+          onClose();
+          setTime(start);
         }}
       >
         <Field label="Another time this day" type="time" required value={start} onChange={(event) => setStart(event.target.value)} />
@@ -37,10 +33,16 @@ export function MoveGymSheet({ date, now, onTime, onDay, onClose }: Props) {
       {days.length > 0 && (
         <section className="group">
           <h3>Another day this week</h3>
-          <ul className="rows">
+          <ul className="card rows">
             {days.map(({ day, type, time }) => (
               <li key={day}>
-                <button className="row-main" onClick={() => onDay(day, time ?? data.settings.gymStart)}>
+                <button
+                  className="row-main"
+                  onClick={() => {
+                    onClose();
+                    moveTo(day, time ?? data.settings.gymStart);
+                  }}
+                >
                   <span>
                     {formatDate(day, { weekday: 'long' })}
                     <small>

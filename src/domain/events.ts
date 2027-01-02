@@ -9,6 +9,8 @@ export type Place = 'uni' | 'work' | 'gym';
 export interface DayEvent extends Interval {
   /** The same event has the same key on every day it touches. */
   key: string;
+  /** The lecture or shift this came from. Empty for a gym session, which goes by its date. */
+  id: string;
   kind: 'lecture' | 'shift' | 'gym';
   title: string;
   detail: string;
@@ -35,6 +37,7 @@ export function gymEvent(data: AppData, date: DateStr, start: TimeStr): DayEvent
   const end = fromMinutes(toMinutes(start) + data.settings.gymMinutes);
   return {
     key: `gym-${date}`,
+    id: '',
     kind: 'gym',
     title: GYM_NAMES[gym.type],
     detail: '',
@@ -60,6 +63,7 @@ export function fixedEventsOn(data: AppData, date: DateStr): DayEvent[] {
   const day = dayInterval(date);
   const events: DayEvent[] = lecturesOn(data.lectures, date).map((lecture) => ({
     key: `lecture-${lecture.id}-${date}`,
+    id: lecture.id,
     kind: 'lecture',
     title: lecture.module,
     detail: [LECTURE_NAMES[lecture.type], lecture.room].filter(Boolean).join(', '),
@@ -77,6 +81,7 @@ export function fixedEventsOn(data: AppData, date: DateStr): DayEvent[] {
     if (interval.end <= day.start) continue;
     events.push({
       key: `shift-${shift.id}`,
+      id: shift.id,
       kind: 'shift',
       title: shiftName(shift, data.presets),
       detail: shift.note,

@@ -1,4 +1,4 @@
-import { NumberField } from '../../components/fields.tsx';
+import { MinutesField } from '../../components/fields.tsx';
 import { useData } from '../../db/dataContext.ts';
 import type { Travel } from '../../domain/types.ts';
 import { SubHead } from './SubHead.tsx';
@@ -13,12 +13,12 @@ export function TravelScreen() {
   const minutesField = (key: keyof Travel, label: string) => {
     const fromHome = key.startsWith('homeTo');
     return (
-      <NumberField
+      <MinutesField
         key={key}
         label={label}
         min={0}
         max={300}
-        placeholder={fromHome ? '0' : 'Not set'}
+        placeholder={fromHome ? '0' : '–'}
         value={fromHome ? travel[key] || null : travel[key]}
         onSave={(minutes) =>
           void saveSettings({ ...data.settings, travel: { ...travel, [key]: minutes ?? (fromHome ? 0 : null) } })
@@ -31,14 +31,14 @@ export function TravelScreen() {
     <main className="page">
       <SubHead title="Travel time" />
       <p className="lead">Minutes each way. Used for when to leave and how much free time you really have.</p>
-      <section className="form">
+      <section className="group">
         <h2>From home to</h2>
-        {FROM_HOME.map(([key, label]) => minutesField(key, label))}
+        <div className="card rows">{FROM_HOME.map(([key, label]) => minutesField(key, label))}</div>
       </section>
-      <section className="form">
+      <section className="group">
         <h2>Straight between</h2>
+        <div className="card rows">{BETWEEN.map(([key, label]) => minutesField(key, label))}</div>
         <p className="hint">Optional. If left empty, the longer trip from home is used as an estimate.</p>
-        {BETWEEN.map(([key, label]) => minutesField(key, label))}
       </section>
     </main>
   );

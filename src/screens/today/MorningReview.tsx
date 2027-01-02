@@ -27,7 +27,7 @@ export function MorningReview({ leftovers, tasks, date }: Props) {
   return (
     <section className="review" aria-labelledby="review-title">
       <h2 id="review-title">Carry over?</h2>
-      <ul>
+      <ul className="card padded">
         {leftovers.map((task) => (
           <li key={task.id}>
             <p>{task.title}</p>

@@ -32,6 +32,7 @@ function Screen({ route }: { route: string }) {
   const [name, date] = route.split('/');
   if (name === 'week') return <WeekScreen date={isDate(date) ? date : null} />;
   if (name === 'day' && isDate(date)) return <DayScreen key={date} date={date} />;
+  if (name === 'shifts' && isDate(date)) return <ShiftsScreen week={date} />;
   switch (route) {
     case 'tasks': return <TasksScreen />;
     case 'settings': return <SettingsScreen />;
@@ -48,7 +49,7 @@ function Shell() {
   const route = useRoute();
   const { theme, setupDone } = useData().data.settings;
   const update = useAppUpdate();
-  const section = route.startsWith('day/') ? 'week' : (TABS.find((tab) => route.startsWith(tab.route))?.route ?? 'today');
+  const section = /^(day|shifts)\//.test(route) ? 'week' : (TABS.find((tab) => route.startsWith(tab.route))?.route ?? 'today');
   useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => {
     // Ask the browser not to clear saved data when the device is low on space.
@@ -68,7 +69,7 @@ function Shell() {
       <nav className="tabs" aria-label="Main">
         {TABS.map((tab) => (
           <a key={tab.route} href={`#/${tab.route}`} aria-current={tab.route === section ? 'page' : undefined}>
-            <Icon name={tab.icon} />
+            <span><Icon name={tab.icon} /></span>
             {tab.label}
           </a>
         ))}

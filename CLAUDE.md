@@ -29,6 +29,7 @@ A personal day dashboard: lectures, shifts, gym and top 3 tasks. React, strict T
 - Keep dependencies few, and say why each is needed
 - Do not rebuild workout logging. Link to https://sam-xec.github.io/gymlog-app/
 - Tap targets at least 44px, WCAG AA contrast, respect reduced motion and safe areas
+- One colour for each kind of event, set in `base.css`. They were checked for colour-blind readers, so check again if one changes
 - Plain, short, friendly text. No motivational quotes, guilt or emoji icons
 - Look at screenshots at 390x844 and 1440x900, light and dark, before calling a screen done
 - Ideas outside the current version go in `IDEAS.md`

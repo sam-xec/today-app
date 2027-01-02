@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../../components/Icon.tsx';
 import { useToast } from '../../components/toastContext.ts';
 import { useNow } from '../../components/useNow.ts';
+import { useRemove } from '../../components/useRemove.ts';
 import { useData } from '../../db/dataContext.ts';
 import { clashNotes, findClashes } from '../../domain/clashes.ts';
 import { fixedEventsOn } from '../../domain/events.ts';
@@ -14,14 +15,19 @@ import { SubHead } from './SubHead.tsx';
 
 const short = (date: DateStr) => formatDate(date, { day: 'numeric', month: 'short' });
 
-/** Pick a day, tap a preset, and it moves on to the next day. A week takes about seven taps. */
-export function ShiftsScreen() {
+/**
+ * Pick a day, tap a preset, and it moves on to the next day. A week takes about
+ * seven taps. Opens on `week` when it came from the Week screen.
+ */
+export function ShiftsScreen({ week: openOn }: { week?: DateStr }) {
   const { data, change } = useData();
   const toast = useToast();
+  const removeWithUndo = useRemove();
   const today = toWallClock(useNow()).date;
-  const [monday, setMonday] = useState(() => mondayOf(today));
+  const firstDay = (week: DateStr) => (week === mondayOf(today) ? weekdayOf(today) - 1 : 0);
+  const [monday, setMonday] = useState(() => mondayOf(openOn ?? today));
   /** 0 is Monday. 7 means the week is finished and no day is picked. */
-  const [dayIndex, setDayIndex] = useState(() => weekdayOf(today) - 1);
+  const [dayIndex, setDayIndex] = useState(() => firstDay(monday));
   const [editing, setEditing] = useState<Shift | null>(null);
   const [showPresets, setShowPresets] = useState(false);
 
@@ -34,7 +40,7 @@ export function ShiftsScreen() {
 
   const goTo = (date: DateStr) => {
     setMonday(date);
-    setDayIndex(date === mondayOf(today) ? weekdayOf(today) - 1 : 0);
+    setDayIndex(firstDay(date));
   };
   const setDay = async (preset: Preset | null) => {
     if (!selected) return;
@@ -60,21 +66,15 @@ export function ShiftsScreen() {
       run: () => void change('shifts', week, copies.map((shift) => shift.id)),
     });
   };
-  const remove = async (shift: Shift) => {
-    setEditing(null);
-    if (!(await change('shifts', [], [shift.id]))) return;
-    toast('Shift deleted.', { label: 'Undo', run: () => void change('shifts', [shift]) });
-  };
-
   return (
     <main className="page shifts">
-      <SubHead title="Shifts" />
+      <SubHead title="Shifts" back={openOn ? { href: `#/week/${monday}`, label: 'Week' } : undefined} />
       <div className="week-nav">
-        <button className="icon-button" onClick={() => goTo(addDays(monday, -7))} aria-label="Previous week"><Icon name="left" /></button>
+        <button className="icon-button" onClick={() => goTo(addDays(monday, -7))} aria-label="Previous week"><Icon name="left" size={20} /></button>
         <p aria-live="polite"><strong>{weekName}</strong> {short(monday)} to {short(days[6]!)}</p>
-        <button className="icon-button" onClick={() => goTo(addDays(monday, 7))} aria-label="Next week"><Icon name="right" /></button>
+        <button className="icon-button" onClick={() => goTo(addDays(monday, 7))} aria-label="Next week"><Icon name="right" size={20} /></button>
       </div>
-      <ol className="shift-days">
+      <ol className="card shift-days">
         {days.map((date, index) => {
           const shifts = week.filter((shift) => shift.date === date);
           // A night shift can also run into the next morning's lectures.
@@ -83,7 +83,7 @@ export function ShiftsScreen() {
               const events = fixedEventsOn(data, day);
               const clashes = findClashes(events, data.settings.travel);
               return events
-                .filter((event) => shifts.some((shift) => event.key === `shift-${shift.id}`))
+                .filter((event) => event.kind === 'shift' && shifts.some((shift) => shift.id === event.id))
                 .flatMap((event) => clashNotes(event, clashes).map((note) => note.text));
             }),
           );
@@ -106,17 +106,17 @@ export function ShiftsScreen() {
         })}
       </ol>
       <div className="between">
-        <p>{hours === 0 ? 'No hours yet' : `${Number(hours.toFixed(2))} hours`}</p>
-        <button className="button quiet" onClick={() => void copyWeek()}>Copy last week</button>
+        <p className="hours">{hours === 0 ? 'No hours yet' : `${Number(hours.toFixed(2))} hours`}</p>
+        <button className="button quiet small" onClick={() => void copyWeek()}>Copy last week</button>
       </div>
       <section className="preset-bar" aria-label="Set shift" data-bottom-bar>
         <div className="between">
-          <h2 aria-live="polite">{selected ? formatDate(selected, { weekday: 'long' }) : 'Pick a day to change it'}</h2>
+          <h2 aria-live="polite">{selected ? `Tap a shift for ${formatDate(selected, { weekday: 'long' })}` : 'All set. Tap a day to change it'}</h2>
           <button className="text-button" onClick={() => setShowPresets(true)}>Edit presets</button>
         </div>
         <div className="preset-buttons">
           {data.presets.toSorted((a, b) => a.start.localeCompare(b.start)).map((preset) => (
-            <button key={preset.id} className="button" disabled={!selected} onClick={() => void setDay(preset)}>
+            <button key={preset.id} className="button preset" disabled={!selected} onClick={() => void setDay(preset)}>
               {preset.name}<small>{preset.start} to {preset.end}</small>
             </button>
           ))}
@@ -136,7 +136,10 @@ export function ShiftsScreen() {
           shift={editing}
           isNew={!data.shifts.some((shift) => shift.id === editing.id)}
           onClose={() => setEditing(null)}
-          onDelete={() => void remove(editing)}
+          onDelete={() => {
+            setEditing(null);
+            void removeWithUndo('shifts', editing, 'Shift deleted.');
+          }}
           onSave={(shift) => {
             setEditing(null);
             void change('shifts', [shift]);

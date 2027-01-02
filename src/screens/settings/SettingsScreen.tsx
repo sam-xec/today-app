@@ -16,41 +16,45 @@ function count(number: number, one: string, many: string): string {
   return number === 0 ? `No ${many} yet` : `${number} ${number === 1 ? one : many}`;
 }
 
+function SettingsLink({ href, icon, title, detail }: { href: string; icon: IconName; title: string; detail: string }) {
+  return (
+    <li>
+      <a className="row-main" href={href}>
+        <span className={`tile ${icon}`}><Icon name={icon} size={20} /></span>
+        <span>{title}<small>{detail}</small></span>
+        <Icon name="right" size={20} />
+      </a>
+    </li>
+  );
+}
+
 export function SettingsScreen() {
   const { data, saveSettings } = useData();
+  const { lectures, settings } = data;
   const offline = useOfflineStatus();
-  const travelSet = Object.values(data.settings.travel).some((minutes) => minutes);
-  const links: { href: string; icon: IconName; title: string; detail: string }[] = [
-    { href: '#/settings/shifts', icon: 'shift', title: 'Shifts', detail: 'Enter a whole week at once' },
-    { href: '#/settings/lectures', icon: 'lecture', title: 'Lectures', detail: count(data.lectures.length, 'weekly class', 'weekly classes') },
-    { href: '#/settings/gym', icon: 'gym', title: 'Gym plan', detail: `${data.settings.gymPlan.filter((type) => type !== 'rest').length} days a week` },
-    { href: '#/settings/travel', icon: 'travel', title: 'Travel time', detail: travelSet ? 'Used for when to leave' : 'Not set' },
-    { href: '#/settings/backup', icon: 'backup', title: 'Backup', detail: data.settings.lastBackupAt ? `Last saved ${formatDate(toWallClock(data.settings.lastBackupAt).date, { day: 'numeric', month: 'long' })}` : 'Not backed up yet' },
-  ];
+  const travelSet = Object.values(settings.travel).some(Boolean);
+  const gymDays = settings.gymPlan.filter((type) => type !== 'rest').length;
+  const lastBackup = settings.lastBackupAt && formatDate(toWallClock(settings.lastBackupAt).date, { day: 'numeric', month: 'long' });
   return (
     <main className="page">
       <header className="page-head"><h1>Settings</h1></header>
       <nav aria-label="Settings">
-        <ul className="rows">
-          {links.map((link) => (
-            <li key={link.href}>
-              <a className="row-main" href={link.href}>
-                <Icon name={link.icon} />
-                <span>{link.title}<small>{link.detail}</small></span>
-                <Icon name="right" size={20} />
-              </a>
-            </li>
-          ))}
+        <ul className="card rows">
+          <SettingsLink href="#/settings/shifts" icon="shift" title="Shifts" detail="Enter a whole week at once" />
+          <SettingsLink href="#/settings/lectures" icon="lecture" title="Lectures" detail={count(lectures.length, 'weekly class', 'weekly classes')} />
+          <SettingsLink href="#/settings/gym" icon="gym" title="Gym plan" detail={`${gymDays} ${gymDays === 1 ? 'day' : 'days'} a week`} />
+          <SettingsLink href="#/settings/travel" icon="travel" title="Travel time" detail={travelSet ? 'Used for when to leave' : 'Not set'} />
+          <SettingsLink href="#/settings/backup" icon="backup" title="Backup" detail={lastBackup ? `Last saved ${lastBackup}` : 'Not backed up yet'} />
         </ul>
       </nav>
       <Choice
         label="Theme"
         options={THEMES}
-        value={data.settings.theme}
-        onChange={(theme) => void saveSettings({ ...data.settings, theme })}
+        value={settings.theme}
+        onChange={(theme) => void saveSettings({ ...settings, theme })}
       />
       <InstallHint />
-      <p className="hint">{offline}</p>
+      <p className="status"><Icon name="offline" size={20} /> {offline}</p>
     </main>
   );
 }

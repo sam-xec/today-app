@@ -1,5 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type PointerEvent, type ReactNode } from 'react';
 import { Icon } from './Icon.tsx';
+
+/** How far down a finger has to pull before letting go closes the panel. */
+const PULL_TO_CLOSE = 90;
 
 interface Props {
   title: string;
@@ -11,6 +14,8 @@ interface Props {
 export function Sheet({ title, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const startedOutside = useRef(false);
+  /** Where a finger went down on the top of the panel. Null when it is not being pulled. */
+  const pulledFrom = useRef<number | null>(null);
   const titleId = useId();
 
   useEffect(() => {
@@ -19,6 +24,25 @@ export function Sheet({ title, onClose, children }: Props) {
     dialog.querySelector('h2')!.focus(); // so its title is read out first
     return () => dialog.close();
   }, []);
+
+  const startPull = (event: PointerEvent) => {
+    const onButton = (event.target as Element).closest('button');
+    if (event.pointerType !== 'touch' || onButton) return;
+    pulledFrom.current = event.clientY;
+    ref.current!.style.transition = 'none'; // stay right under the finger
+  };
+  const pull = (event: PointerEvent) => {
+    if (pulledFrom.current === null) return;
+    ref.current!.style.translate = `0 ${Math.max(0, event.clientY - pulledFrom.current)}px`;
+  };
+  const endPull = (event: PointerEvent) => {
+    if (pulledFrom.current === null) return;
+    const distance = event.type === 'pointerup' ? event.clientY - pulledFrom.current : 0;
+    pulledFrom.current = null;
+    ref.current!.style.transition = '';
+    if (distance > PULL_TO_CLOSE) onClose();
+    else ref.current!.style.translate = '';
+  };
 
   return (
     <dialog
@@ -38,10 +62,10 @@ export function Sheet({ title, onClose, children }: Props) {
       }}
     >
       <div className="sheet-body">
-        <header className="sheet-head">
+        <header className="sheet-head" onPointerDown={startPull} onPointerMove={pull} onPointerUp={endPull} onPointerCancel={endPull}>
           <h2 id={titleId} tabIndex={-1}>{title}</h2>
           <button className="icon-button" onClick={onClose} aria-label="Close">
-            <Icon name="close" />
+            <Icon name="close" size={20} />
           </button>
         </header>
         {children}

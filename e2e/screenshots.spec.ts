@@ -6,11 +6,17 @@ import { BUSY, NORMAL, NOW, REVIEW, WEEK, openAt, seed } from './helpers.ts';
  * Saves pictures to look at by eye, in screenshots/ (not committed), and on
  * each one checks accessibility and that nothing is wider than the screen.
  */
-const sizes = { phone: { width: 390, height: 844 }, laptop: { width: 1440, height: 900 } };
+const sizes = [
+  { size: 'phone', viewport: { width: 390, height: 844 }, schemes: ['light', 'dark'] },
+  { size: 'laptop', viewport: { width: 1440, height: 900 }, schemes: ['light', 'dark'] },
+  // The narrowest iPhone, where things run off the edge first.
+  { size: 'small', viewport: { width: 320, height: 640 }, schemes: ['light'] },
+] as const;
 interface Screen {
   name: string;
   route: string;
   data: Parameters<typeof seed>[1];
+  now?: Date;
   open?: (page: Page) => Promise<void>;
 }
 const screens: Screen[] = [
@@ -20,6 +26,9 @@ const screens: Screen[] = [
   { name: 'today-busy', route: 'today', data: BUSY },
   { name: 'today-empty', route: 'today', data: {} },
   { name: 'today-review', route: 'today', data: REVIEW },
+  { name: 'today-night', route: 'today', data: NORMAL, now: new Date('2027-02-01T22:30:00Z') },
+  { name: 'class-sheet', route: 'today', data: NORMAL, open: (page) => page.locator('.block.lecture').last().click() },
+  { name: 'task-sheet', route: 'today', data: NORMAL, open: (page) => page.getByRole('button', { name: 'Edit Finish lab report' }).click() },
   { name: 'move-gym', route: 'today', data: NORMAL, open: (page) => page.getByRole('button', { name: 'Move', exact: true }).click() },
   { name: 'week', route: 'week', data: WEEK },
   { name: 'day', route: 'day/2027-02-03', data: WEEK },
@@ -31,6 +40,7 @@ const screens: Screen[] = [
   { name: 'shifts', route: 'settings/shifts', data: NORMAL },
   { name: 'lectures', route: 'settings/lectures', data: NORMAL },
   { name: 'class-form', route: 'settings/lectures', data: NORMAL, open: (page) => page.getByRole('button', { name: /Databases/ }).click() },
+  { name: 'class-new', route: 'settings/lectures', data: {}, open: (page) => page.getByRole('button', { name: 'Add a class' }).click() },
   { name: 'shift-form', route: 'settings/shifts', data: NORMAL, open: (page) => page.getByRole('button', { name: 'Custom' }).click() },
   { name: 'preset-form', route: 'settings/shifts', data: NORMAL, open: (page) => page.getByRole('button', { name: 'Edit presets' }).click() },
   { name: 'travel', route: 'settings/travel', data: {} },
@@ -38,8 +48,8 @@ const screens: Screen[] = [
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-for (const [size, viewport] of Object.entries(sizes)) {
-  for (const colorScheme of ['light', 'dark'] as const) {
+for (const { size, viewport, schemes } of sizes) {
+  for (const colorScheme of schemes) {
     for (const screen of screens) {
       test(`${screen.name} ${size} ${colorScheme}`, async ({ page, browserName }) => {
         await page.setViewportSize(viewport);
@@ -49,7 +59,7 @@ for (const [size, viewport] of Object.entries(sizes)) {
           await page.goto('./');
           await page.getByRole('heading', { level: 1 }).waitFor();
         } else {
-          await openAt(page, screen.route);
+          await openAt(page, screen.route, screen.now);
         }
         if (Object.keys(screen.data).length > 0) await seed(page, screen.data);
         await screen.open?.(page);

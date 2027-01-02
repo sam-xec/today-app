@@ -52,6 +52,7 @@ Push to `main`. GitHub Actions runs the checks and, if they pass, publishes to G
 ### Ideas worth knowing
 
 - **Times:** dates are stored as `2027-01-04` and times as `17:00`, always meaning Irish time. `domain/time.ts` turns them into exact moments when a real length is needed, so a night shift over a clock change has the right hours.
+- **The day bar** runs from 06:00 to 02:00, so a late shift fits. `domain/dayTrack.ts` turns each event into a place along it. It is only a picture: the same facts are always there in words.
 - **Lectures** are stored once as a weekly rule. Each day's list is worked out when needed.
 - **Database updates:** each change to the database is a numbered step in `db/open.ts`. A phone runs only the steps it has not had, so nothing is lost.
 - **Shared address:** other apps live on the same domain. Every cache, database and setting here starts with `today-`, and nothing else is ever touched.

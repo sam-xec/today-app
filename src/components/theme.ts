@@ -1,7 +1,7 @@
 import type { Theme } from '../domain/types.ts';
 
 const KEY = 'today-theme';
-const PAPER = { light: '#f6f3ec', dark: '#12201b' };
+const PAPER = { light: '#f3f1ea', dark: '#101c17' };
 
 /** Applies the theme and remembers it, so index.html can set it before the first paint. */
 export function applyTheme(theme: Theme): void {

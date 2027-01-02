@@ -1,5 +1,5 @@
 import { eventsOn, type DayEvent } from './events.ts';
-import { addDays, toWallClock } from './time.ts';
+import { addDays, formatMinutes, toWallClock } from './time.ts';
 import { tripTo } from './travel.ts';
 import type { AppData } from './types.ts';
 
@@ -41,8 +41,5 @@ export function countdown(milliseconds: number): string {
   const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
   if (seconds < 600) return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   const minutes = Math.ceil(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours >= 48) return `${Math.floor(hours / 24)} days`;
-  return minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`;
+  return minutes >= 48 * 60 ? `${Math.floor(minutes / 1440)} days` : formatMinutes(minutes);
 }
